@@ -75,6 +75,12 @@ jobs:
                  {tags: english} or {tags: norsk}  (from the request's language)
                Put chords in [brackets] right before the syllable where they change, and wrap sections
                in {start_of_verse: Verse 1}…{end_of_verse}, {start_of_chorus}…{end_of_chorus}, etc.
+               Write each section in full only the FIRST time it appears. Where a section comes back
+               (chorus, pre-chorus, refrain…), write only a reference line using the first one's label:
+               `{chorus}` for the chorus (`{chorus: Refreng}` if it has another label), `{c: Pre-Chorus}`
+               for any other section. If the repeat adds lines at the end, write the reference, then only
+               the new lines in a section labelled "<Label> (continued)". If a repeat changes the words,
+               write it out in full. `node build-index.mjs` rejects word-for-word repeats.
                If the file already exists, stop and comment on the issue that the song is already in
                the songbook.
             5. Run `node build-index.mjs` to check the file, fix any reported problems, then run

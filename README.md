@@ -79,9 +79,21 @@ ChordPro file, checks it with `build-index.mjs` and opens a pull request that cl
 [C]Chorus lines get [G]highlighted
 {end_of_chorus}
 
-{c: Repeat x2}
+{start_of_verse: Verse 2}
+[G]Second verse…
+{end_of_verse}
+
+{chorus}          ← a repeat: tap it in the app to jump back to the chorus
+{c: Pre-Chorus}   ← same for any other section, by its label
+
+{c: A note, e.g. "Palm mute"}
 [C] [G] [Am] [F] x2
 ```
+
+**Repeats:** each section is written out in full only the first time. When it comes back, the file has just a
+reference line (`{chorus}`, `{chorus: Refreng}`, `{c: Pre-Chorus}`), which the app shows as a highlighted chip that
+jumps back to the original. If a repeat adds lines at the end, the reference is followed by only those new lines in a
+section labelled "… (continued)". The build rejects sections repeated word for word.
 
 Short forms also work: `{t:}`, `{soc}` / `{eoc}`, `{sov}` / `{eov}`, `{c:}`, plus `{sot}` / `{eot}` for tabs.
 

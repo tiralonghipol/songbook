@@ -34,11 +34,10 @@ Warm, [A]touching [A6]warm
 Reaching [E]out, [D]touching me, [E]touching you
 {end_of_verse}
 
-{start_of_chorus: Chorus}
-[A]Sweet [D]Caroline, [D]good [C#]times never [F#]seemed [D]so [E]good
-I'd be [A]inclined [D]to [D][C#]believe [F#]they [D]never [E]would
+{chorus}
+{start_of_verse: Chorus ending}
 [D]Oh [C#m]no [Bm]no
-{end_of_chorus}
+{end_of_verse}
 
 {start_of_verse: Instrumental}
 [E] [E] [E] [E]

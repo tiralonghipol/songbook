@@ -37,16 +37,7 @@ I can't stand another [A]fight
 And [B]nothing's alright
 {end_of_verse}
 
-{start_of_chorus: Chorus}
-'Cuz we [E]lost it all
-Nothing lasts [B]forever
-I'm [C#m]sorry
-I [B/C#]can't be [A]perfect
-Now it's just [E]too late
-And we can't [B]go back
-I'm [C#m]sorry
-I [B/C#]can't be [A]perfect
-{end_of_chorus}
+{chorus}
 
 {start_of_bridge: Bridge}
 [A]Nothing's gonna change [B]the things that [E]you said
