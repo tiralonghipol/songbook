@@ -62,7 +62,7 @@ jobs:
             3. Lyrics: use ONLY the lyrics pasted in the issue. Never copy lyrics from the web or
                write them from memory. If the issue has no lyrics, write each section (intro, verse,
                chorus, bridge…) as chord-only lines like `[C] [G] [Am] [F] x2`, and add
-               `{c: Lyrics needed — paste them into the song request}` under the header.
+               `{c: Lyrics needed — comment /lyrics on the pull request with the lyrics}` under the header.
             4. Create songs/<slug>.cho, where the slug is the title in lowercase with dashes and
                æ→ae, ø→o, å→a. Use this header:
                  {title: …}
@@ -82,6 +82,8 @@ jobs:
             7. Open a pull request into main with `gh pr create`. Use the title "Add <title> – <artist>".
                In the body, say where the chords came from, whether lyrics are included or still
                needed, and add "Closes #${{ github.event.issue.number }}".
+               If lyrics are still needed, end the body with: "To add lyrics, comment on this pull request
+               with `/lyrics` on the first line and the lyrics below it. The song will be updated automatically."
             8. Comment on the issue with a short note and the pull request link.
           claude_args: |
             --allowedTools "Read,Write,Edit,Glob,Grep,WebSearch,WebFetch,Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(git checkout:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(git status:*),Bash(git diff:*),Bash(ls:*),Bash(node build-index.mjs),Bash(rm songs/index.json)"
