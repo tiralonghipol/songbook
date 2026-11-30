@@ -1,0 +1,14 @@
+{
+  "name": "songbook",
+  "private": true,
+  "description": "Guitar songbook: chords and lyrics, made for reading on a phone.",
+  "scripts": {
+    "build": "node build-index.mjs",
+    "test": "node --test tests/checks.test.mjs && playwright test",
+    "test:checks": "node --test tests/checks.test.mjs",
+    "test:app": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

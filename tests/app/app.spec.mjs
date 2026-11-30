@@ -1,0 +1,168 @@
+// End-to-end tests of the songbook app, in Chrome at phone size, against the built site.
+import { test, expect } from "@playwright/test";
+import { SITE, serveSite, songs, meta, watchErrors } from "./helpers.mjs";
+
+const CHORD = /^(N\.?C\.?|[A-G][#b]?(?:maj|min|sus|dim|aug|add|m|M|°|\+|\d|\(|\)|#|b|\/|[A-G])*\*?)$/;
+const title = s => meta(s.text, "title") || s.file;
+const collator = new Intl.Collator(["nb", "en"], { sensitivity: "base", numeric: true });
+const rowTitles = page => page.locator(".songs li .t").allInnerTexts();
+
+let errors;
+test.beforeEach(async ({ page, context }) => {
+  await serveSite(context);
+  errors = watchErrors(page);
+});
+test.afterEach(() => expect(errors, "no JavaScript errors").toEqual([]));
+
+test.describe("song list", () => {
+  test("shows every song", async ({ page }) => {
+    await page.goto(SITE);
+    await expect(page.locator("#count")).toHaveText(`${songs.length} of ${songs.length} songs`);
+    await expect(page.locator(".songs li")).toHaveCount(songs.length);
+  });
+
+  test("searches lyrics", async ({ page }) => {
+    await page.goto(SITE);
+    await page.fill("#q", "lights will guide you home");
+    await expect(page.locator(".songs li .t")).toHaveText(["Fix You"]);
+  });
+
+  test("sorts by each column, both ways", async ({ page }) => {
+    await page.goto(SITE);
+    const byTitle = songs.map(title).sort(collator.compare);
+    await expect(page.locator("[data-sort=title]")).toHaveClass(/on/);
+    expect((await rowTitles(page))[0]).toBe(byTitle[0]);
+    await page.click("[data-sort=title]");                      // reverse
+    expect((await rowTitles(page))[0]).toBe(byTitle.at(-1));
+    await page.click("[data-sort=added]");                      // newest first
+    const newest = Math.max(...songs.map(s => Date.parse(s.added)));
+    const newestTitles = songs.filter(s => Date.parse(s.added) === newest).map(title).sort(collator.compare);
+    expect((await rowTitles(page))[0]).toBe(newestTitles[0]);
+    await page.reload();                                        // the choice is remembered
+    await expect(page.locator("[data-sort=added]")).toHaveText(/▼/);
+  });
+
+  test("filters by tag", async ({ page }) => {
+    await page.goto(SITE);
+    await page.click(".tag[data-t=norsk]");
+    const norsk = songs.filter(s => /\{tags:[^}]*norsk/.test(s.text)).length;
+    await expect(page.locator(".songs li")).toHaveCount(norsk);
+    for (const lang of await page.locator(".songs .l").allInnerTexts()) expect(lang).toBe("NO");
+  });
+
+  test("Request links open the GitHub issue form", async ({ page }) => {
+    await page.goto(SITE);
+    await expect(page.locator('a[title="Request a song"]')).toHaveAttribute("href", /issues\/new\?template=song-request\.yml/);
+    await page.fill("#q", "zzz no such song");
+    await expect(page.locator("a.req")).toHaveAttribute("href", /song=zzz\+no\+such\+song/);
+  });
+});
+
+test.describe("song page", () => {
+  test("header, key and capo", async ({ page }) => {
+    await page.goto(`${SITE}#/song/fix-you.cho`);
+    await expect(page.locator("h1")).toHaveText("Fix You - Coldplay");
+    await expect(page.locator(".meta")).toHaveText("Key C");
+    const firstChord = page.locator(".sheet .c").filter({ hasText: /\S/ }).first();
+    await expect(firstChord).toHaveText("C");
+    await page.click("[data-a='t+']");                          // key up: chords move
+    await expect(page.locator(".meta")).toHaveText("Key Db");
+    await expect(firstChord).toHaveText("Db");
+    await page.click("[data-a='t-']");
+    await page.click("[data-a='c+']");                          // capo: same key, other shapes
+    await expect(page.locator(".meta")).toHaveText("Key C · Capo 1 (play B shapes)");
+    await expect(firstChord).toHaveText("B");
+    await page.reload();                                        // remembered per song
+    await expect(page.locator(".meta")).toContainText("Capo 1");
+  });
+
+  test("only real chords are transposed", async ({ page }) => {
+    for (const s of songs.slice(0, 12)) {
+      await page.goto(`${SITE}#/song/${encodeURIComponent(s.file)}`);
+      await page.click("[data-a='t+']"); await page.click("[data-a='t+']");
+      for (const c of await page.locator(".sheet .c").allInnerTexts())
+        if (c.trim()) expect(c.trim(), `${s.file}: "${c}"`).toMatch(CHORD);
+    }
+  });
+
+  test("chorus links jump back to the chorus", async ({ page }) => {
+    await page.goto(`${SITE}#/song/fix-you.cho`);
+    const chip = page.locator(".ref").last();
+    await expect(chip).toContainText("Chorus");
+    const target = page.locator(`#${await chip.getAttribute("data-ref")}`);
+    await chip.click();
+    await expect(target).toHaveClass(/flash/);
+    await expect(target).toBeInViewport();
+  });
+
+  test("lyrics only hides chords, per song", async ({ page }) => {
+    await page.goto(`${SITE}#/song/fix-you.cho`);
+    await page.click("#lyr");
+    await expect(page.locator("#lyr")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".sheet .c").first()).toBeHidden();
+    await expect(page.locator(".chordrow").first()).toBeHidden();
+    await expect(page.locator(".toolbar .grp.chords").first()).toBeHidden();
+    await expect(page.locator(".sheet")).toContainText("Lights will guide you home");
+    await page.goto(`${SITE}#/song/country-roads.cho`);       // other songs keep their chords
+    await expect(page.locator(".sheet .c").filter({ hasText: /\S/ }).first()).toBeVisible();
+    await page.goto(`${SITE}#/song/fix-you.cho`);             // remembered
+    await expect(page.locator("#lyr")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("✎ opens a Change a song issue", async ({ page }) => {
+    await page.goto(`${SITE}#/song/kan-du-laere-meg.cho`);
+    const href = await page.locator('a[title="Request a change"]').getAttribute("href");
+    const q = new URL(href).searchParams;
+    expect(q.get("template")).toBe("song-change.yml");
+    expect(q.get("file")).toBe("kan-du-laere-meg.cho");
+    expect(q.get("song")).toBe("Kan du lære mæ? - Kristian Kristensen");
+  });
+
+  test("every song opens without errors or sideways scrolling", async ({ page }) => {
+    for (const s of songs) {
+      await page.goto(`${SITE}#/song/${encodeURIComponent(s.file)}`);
+      await expect(page.locator("h1")).toContainText(title(s));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), s.file).toBe(true);
+    }
+  });
+
+  test("two columns on wide screens", async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.goto(`${SITE}#/song/fix-you.cho`);
+    expect(await page.locator(".sheet").evaluate(e => getComputedStyle(e).columnCount)).toBe("2");
+  });
+});
+
+test.describe("links", () => {
+  test("old and broken links don't break the app", async ({ page }) => {
+    await page.goto(`${SITE}#/song/%E0%A4%A`);
+    await expect(page.locator("h1")).toContainText("Songbook");
+    await page.goto(`${SITE}#/edit/fix-you.cho`);
+    await expect(page.locator("h1")).toHaveText("Fix You - Coldplay");
+    await page.goto(`${SITE}#/new`);
+    await expect(page.locator("h1")).toContainText("Songbook");
+    await page.goto(`${SITE}#/song/no-such-song.cho`);
+    await expect(page.locator("h1")).toContainText("Songbook");
+  });
+
+  test("pull request preview", async ({ page, context }) => {
+    await context.route("https://raw.githubusercontent.com/**", route =>
+      route.request().url().endsWith("/songs/new-song.cho")
+        ? route.fulfill({ body: "{title: New Song}\n{artist: Someone}\n{key: G}\n\n{start_of_chorus}\n[G]La la [C]la [Chorus]\n{end_of_chorus}\n\n{chorus}\n",
+            headers: { "access-control-allow-origin": "*" } })
+        : route.fulfill({ status: 404, body: "404", headers: { "access-control-allow-origin": "*" } }));
+    await page.goto(`${SITE}#/preview/song/issue-99/new-song.cho`);
+    await expect(page.locator("h1")).toHaveText("New Song - Someone");
+    await expect(page.locator(".meta .badge")).toContainText("preview of song/issue-99");
+    await expect(page.locator('a[title="Request a change"]')).toHaveCount(0);
+    await expect(page.locator(".ref")).toHaveCount(1);
+    await page.click("[data-a='t+']");                          // chords move, a bracketed label doesn't
+    await expect(page.locator(".sheet")).toContainText("Ab");
+    await expect(page.locator(".sheet")).toContainText("Chorus");
+    await expect(page.locator(".sheet")).not.toContainText("Dbhorus");
+    await page.goto(`${SITE}#/preview/song/issue-99/missing.cho`);
+    await expect(page.locator(".empty")).toContainText("Couldn't load this preview");
+    await page.goto(`${SITE}#/preview/x/../../evil.js`);
+    await expect(page.locator(".empty")).toContainText("isn't valid");
+  });
+});

@@ -1,4 +1,4 @@
-# Builds (song check + index) once per pull request and on every push to main; deploys to GitHub Pages
+# Builds (song check + index) and tests the app once per pull request and on every push to main; deploys to GitHub Pages
 # from main only. Branch pushes without a pull request aren't built (they'd duplicate the PR build).
 # One-time setup: repo Settings → Pages → Source: "GitHub Actions" (not "Deploy from a branch",
 # which would publish the raw sources without the generated songs/index.json).
@@ -29,16 +29,33 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
+          cache: npm
 
-      # Fails the build if a song file is missing {title:} or has unbalanced sections.
+      # The song check: fails on missing titles, unclosed sections, typos, duplicates… (see build-index.mjs)
       - run: node build-index.mjs
 
       - name: Assemble site
+        run: sh scripts/assemble-site.sh
+
+      - name: Test the song check
+        run: node --test tests/checks.test.mjs
+
+      - name: Install the test browser
         run: |
-          mkdir -p _site/songs
-          cp index.html sw.js manifest.webmanifest _site/
-          cp -r icons _site/
-          cp songs/*.cho songs/index.json _site/songs/
+          npm ci
+          npx playwright install --with-deps chromium
+
+      # The app in Chrome at phone size: list, search, sorting, key/capo, chorus links,
+      # lyrics only, previews, links, wide layout, offline (tests/app/)
+      - name: Test the app
+        run: npx playwright test
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
 
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

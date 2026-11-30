@@ -12,7 +12,7 @@ node build-index.mjs   # checks every song and writes songs/index.json
 python3 -m http.server # http://localhost:8000 (also reachable from your phone on the same Wi-Fi)
 ```
 
-There are no dependencies and no install step. The app is a single file, `index.html`.
+The app has no dependencies and no install step: it's a single file, `index.html`. (`npm` is only for the tests.)
 
 ## Deploy
 
@@ -24,6 +24,26 @@ One-time setup: repo **Settings → Pages → Source: GitHub Actions**.
 `main` is protected by the "Protect main" ruleset. Every change goes through a pull request and needs a review from
 the owner ([CODEOWNERS](.github/CODEOWNERS)). Songs can't be edited on the site itself: new songs come in
 through **🎵 Request** and changes through **✎** on a song, and a bot turns each request into a pull request.
+
+## Tests
+
+Every pull request (and every publish) runs them as part of the **Build & deploy** check; a failing test blocks
+the merge. A report with screenshots is attached to the run when something fails.
+
+- **Song check** ([tests/checks.test.mjs](tests/checks.test.mjs)): `build-index.mjs` accepts good songs and rejects
+  each kind of mistake: labels written as chords, repeated sections, doubled words, missing apostrophes, an artist
+  spelled two ways, duplicate songs…
+- **App** ([tests/app/](tests/app)): the built site in Chrome at phone size: song list, search, sorting, tags,
+  Request/✎ links, key and capo, chorus links, lyrics only, pull request previews, old/broken links, every song
+  opening without errors or sideways scrolling, two columns on wide screens, and working offline.
+
+Run them locally:
+
+```bash
+npm install && npx playwright install chromium
+node build-index.mjs && sh scripts/assemble-site.sh
+npm test
+```
 
 ## Song requests
 
