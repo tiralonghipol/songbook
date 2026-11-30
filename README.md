@@ -34,8 +34,10 @@ ChordPro file, checks it with `build-index.mjs` and opens a pull request that cl
 
 - Requests from the owner start right away. Requests from anyone else start only after the owner adds the
   **`approved`** label, which guards against spam and text in an issue written to steer the bot.
-- Lyrics only come from the request itself. Without them, the pull request has the chords for each section and a
-  note saying the lyrics are still needed.
+- Lyrics only come from people, never from the web. If the request had none, the pull request has the chords for each
+  section and a "lyrics needed" note. To add the lyrics, comment on the pull request with `/lyrics` on the first line
+  and the lyrics below it. [song-lyrics.yml](.github/workflows/song-lyrics.yml) then places the chords over them in the
+  songbook's style and pushes the update to the same pull request. Only the owner and collaborators can trigger it.
 - One-time setup: add a repository secret (Settings → Secrets and variables → Actions):
   either `CLAUDE_CODE_OAUTH_TOKEN` (run `claude setup-token` with a Claude Pro/Max account) or `ANTHROPIC_API_KEY`.
   Then create the labels `song-request` and `approved`.
