@@ -69,7 +69,9 @@ jobs:
                the songbook under a different spelling, use the official spelling everywhere, fixing the
                {artist:} line of those existing songs in the same pull request. If the song itself is
                already in the songbook, even under a slightly different title or spelling, comment on the
-               issue with the existing song's name and stop.
+               issue with the existing song's name and stop. Also check open pull requests
+               (`gh pr list --state open --search "<title>"`): if one already adds this song, comment on
+               the issue with its link and stop.
             3. Lyrics: use ONLY the lyrics pasted in the issue. Never copy lyrics from the web or
                write them from memory. Do fix plain typos in them (misspelled words, words doubled by
                copy-paste, missing apostrophes) without changing slang, dialect or ad-libs, and list
@@ -105,5 +107,5 @@ jobs:
                with `/lyrics` on the first line and the lyrics below it. The song will be updated automatically."
             8. Comment on the issue with a short note and the pull request link.
           claude_args: |
-            --allowedTools "Read,Edit(songs/**),Glob,Grep,WebSearch,WebFetch,Bash(gh issue view:*),Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(git checkout:*),Bash(git add songs/:*),Bash(git commit:*),Bash(git push:*),Bash(git status:*),Bash(git diff:*),Bash(ls:*),Bash(node build-index.mjs),Bash(rm songs/index.json)"
+            --allowedTools "Read,Edit(songs/**),Glob,Grep,WebSearch,WebFetch,Bash(gh issue view:*),Bash(gh issue edit:*),Bash(gh pr list:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(git checkout:*),Bash(git add songs/:*),Bash(git commit:*),Bash(git push:*),Bash(git status:*),Bash(git diff:*),Bash(ls:*),Bash(node build-index.mjs),Bash(rm songs/index.json)"
             --disallowedTools "Edit(.github/**)"
