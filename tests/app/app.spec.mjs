@@ -95,18 +95,39 @@ test.describe("song page", () => {
     await expect(target).toBeInViewport();
   });
 
-  test("lyrics only hides chords, per song", async ({ page }) => {
+  test("♫ cycles chords + lyrics → lyrics only → full lyrics, per song", async ({ page }) => {
     await page.goto(`${SITE}#/song/fix-you.cho`);
-    await page.click("#lyr");
-    await expect(page.locator("#lyr")).toHaveAttribute("aria-pressed", "true");
+    const btn = page.locator("#lyr");
+    const chorusLines = () => page.locator(".section.chorus:visible").count();
+    await expect(btn).toHaveAttribute("data-view", "0");
+    await expect(page.locator(".ref").first()).toBeVisible();
+    const chips = await page.locator(".ref:visible").count();
+    expect(chips).toBeGreaterThan(0);
+    const once = await chorusLines();
+
+    await btn.click();                                          // 1: lyrics only
+    await expect(btn).toHaveAttribute("data-view", "1");
     await expect(page.locator(".sheet .c").first()).toBeHidden();
     await expect(page.locator(".chordrow").first()).toBeHidden();
     await expect(page.locator(".toolbar .grp.chords").first()).toBeHidden();
-    await expect(page.locator(".sheet")).toContainText("Lights will guide you home");
-    await page.goto(`${SITE}#/song/country-roads.cho`);       // other songs keep their chords
-    await expect(page.locator(".sheet .c").filter({ hasText: /\S/ }).first()).toBeVisible();
+    await expect(page.locator(".ref:visible")).toHaveCount(chips);   // repeats still as links
+    expect(await chorusLines()).toBe(once);
+
+    await btn.click();                                          // 2: full lyrics, repeats written out
+    await expect(btn).toHaveAttribute("data-view", "2");
+    await expect(page.locator(".ref")).toHaveCount(0);
+    expect(await chorusLines()).toBeGreaterThan(once);
+    await expect(page.locator(".sheet .c").first()).toBeHidden();
+    expect(await page.locator("[id^=sec-]").evaluateAll(els => new Set(els.map(e => e.id)).size === els.length)).toBe(true);
+
+    await page.goto(`${SITE}#/song/country-roads.cho`);       // other songs keep their own view
+    await expect(page.locator("#lyr")).toHaveAttribute("data-view", "0");
     await page.goto(`${SITE}#/song/fix-you.cho`);             // remembered
-    await expect(page.locator("#lyr")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#lyr")).toHaveAttribute("data-view", "2");
+    await page.locator("#lyr").click();                          // and back to chords + lyrics
+    await expect(page.locator("#lyr")).toHaveAttribute("data-view", "0");
+    await expect(page.locator(".sheet .c").filter({ hasText: /\S/ }).first()).toBeVisible();
+    await expect(page.locator(".ref:visible")).toHaveCount(chips);
   });
 
   test("✎ opens a Change a song issue", async ({ page }) => {
