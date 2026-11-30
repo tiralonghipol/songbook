@@ -51,7 +51,7 @@ ChordPro file, checks it with `build-index.mjs` and opens a pull request that cl
   instead. Spellings follow the key (Bb, not A#). Each song remembers its key and capo per device.
 - **Reading:** text size A−/A+, dark/light theme, and two columns on wide screens. Autoscroll keeps the screen awake
   while it runs, and touching the lyrics pauses it.
-- **Library:** search across title, artist and lyrics, plus tag filters from `{tags: norsk}` / `{tags: engelsk}`.
+- **Library:** search across title, artist and lyrics, plus tag filters from `{tags: norsk}` / `{tags: english}`.
 - **Editing:** ✎ / + opens a ChordPro editor with a live preview. Drafts can be kept on the phone (localStorage)
   until they're published through a pull request.
 

@@ -69,7 +69,7 @@ jobs:
                  {artist: …}
                  {key: …}        (the key of the chords as written)
                  {capo: N}       (only if a capo is used)
-                 {tags: engelsk} or {tags: norsk}  (from the request's language)
+                 {tags: english} or {tags: norsk}  (from the request's language)
                Put chords in [brackets] right before the syllable where they change, and wrap sections
                in {start_of_verse: Verse 1}…{end_of_verse}, {start_of_chorus}…{end_of_chorus}, etc.
                If the file already exists, stop and comment on the issue that the song is already in
