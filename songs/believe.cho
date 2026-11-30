@@ -1,59 +1,58 @@
 {title: Believe}
 {artist: Mumford & Sons}
-{key: Am}
-{capo: 2}
+{key: Bm}
 {tags: english}
 
-{start_of_verse: Verse 1}
-[Am]You may call it in this e[G]vening
-[Am]But you've only lost the [G]night
-[Am]Present all your pretty [G]feelings
-[Am]May they comfort you to[G]night
-{end_of_verse}
+{c: Intro}
+[Bm] [Bm] [Bm] [Bm]
 
-{start_of_verse: Pre-Chorus}
-And I'm [F]climbing over [C]something
-And I'm [Am]running through these [G]walls
+{start_of_verse: Verse 1}
+[Bm7]You may call it in this [Asus4]evening [A]
+[Bm7]But you've only lost the [Asus4]night [A]
+[Bm7]Present all your pretty [Asus4]feelings [A]
+[Bm7]May they comfort you to[Asus4]night [A]
+
+[Bm7]And I'm climbing over [Asus4]something [A]
+[Bm7]And I'm running through these [Asus4]walls [A]
 {end_of_verse}
 
 {start_of_chorus}
-I [F]don't even know if I be[C]lieve
-I [Am]don't even know if I be[G]lieve
-I [F]don't even know if I be[C]lieve
-Every[Am]thing you're trying to [G]say to me
+I [G]don't even know if I be[Bm7]lieve [D] [A]
+I [G]don't even know if I be[Bm7]lieve [D] [A]
+I [G]don't even know if I be[D]lieve
+[Bm7]Everything you're trying to say to [A]me
 {end_of_chorus}
 
 {start_of_verse: Verse 2}
-[Am]I had the strangest [G]feeling
-[Am]Your world's not all it [G]seems
-[Am]So tired of miscon[G]ceiving
-[Am]What else this could've [G]been
+[Bm7]I had the strangest [Asus4]feeling [A]
+[Bm7]Your world's not all it [Asus4]seems [A]
+[Bm7]So tired of miscon[Asus4]ceiving [A]
+[Bm7]What else this could've [Asus4]been [A]
 {end_of_verse}
 
 {chorus}
 
 {start_of_verse: Bridge}
-So [F]open up my [C]eyes
-Tell me I'm a[Am]live
-This is [F]never gonna go our [C]way
-If I'm gonna have to [Am]guess what's on your [G]mind
+So [G]open up my [Bm7]eyes
+Tell me I'm a[D]live
+This is [Em]never gonna go our way
+If I'm [G]gonna have to [Bm7]guess
+What's on your [D]mind [Em]
+{end_of_verse}
 
-[Am]Say something, say something
-[G]Something like you love me
-[Am]Less you wanna move away
-[G]From the noise of this place
+{start_of_verse: Verse 3}
+[Bm7]Say something, say some[Asus4]thing [A]
+[Bm7]Something like you [Asus4]love me [A]
+[Bm7]Less you wanna move a[Asus4]way [A]
+[Bm7]From the noise of this [Asus4]place [A]
 {end_of_verse}
 
 {start_of_chorus: Chorus 2}
-Well I [F]don't even know if I be[C]lieve
-I [Am]don't even know if I be[G]lieve
-I [F]don't even know if I wanna be[C]lieve
-Any[Am]thing you're trying to [G]say to me
+Well I [G]don't even know if I be[Bm7]lieve [D] [A]
+I [G]don't even know if I be[Bm7]lieve [D] [A]
+I [G]don't even know if I wanna be[D]lieve
+[Bm7]Anything you're trying to say to [A]me
 {end_of_chorus}
 
-{start_of_verse: Outro}
-So, [F]open up my [C]eyes
-Tell me I'm a[Am]live
-This is [F]never gonna go our [C]way
-If I'm gonna have to [Am]guess what's on your [G]mind
-{end_of_verse}
+{c: Bridge}
+{c: Bridge}

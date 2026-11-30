@@ -21,8 +21,16 @@ const dir = "songs";
 const IS_CHORD = /^(N\.?C\.?|[A-G][#b]?(?:maj|min|sus|dim|aug|add|m|M|°|\+|\d|\(|\)|#|b|\/|[A-G])*\*?)$/;
 const files = readdirSync(dir).filter(f => /\.(cho|chordpro|crd|pro)$/i.test(f)).sort();
 const errors = [];
+// Contractions that are never real words on their own ("cant", "wont", "ill", "its", "were" are, so they're not here)
+const MISSING_APOSTROPHE = Object.fromEntries(
+  ("dont:don't doesnt:doesn't didnt:didn't isnt:isn't arent:aren't wasnt:wasn't werent:weren't hasnt:hasn't " +
+   "havent:haven't couldnt:couldn't wouldnt:wouldn't shouldnt:shouldn't aint:ain't im:I'm ive:I've youre:you're " +
+   "youve:you've youll:you'll theyre:they're theyve:they've thats:that's whats:what's whos:who's whyd:why'd " +
+   "yall:y'all everythings:everything's couldve:could've wouldve:would've shouldve:should've").split(" ").map(p => p.split(":")));
 const songs = files.map(file => {
   const text = readFileSync(`${dir}/${file}`, "utf8");
+  // Lyrics count as English unless the song is tagged norsk
+  const english = !/^\{\s*tags?\s*:[^}]*\bnorsk\b/im.test(text);
   if (!/^\{\s*(title|t)\s*:\s*\S/m.test(text)) errors.push(`${file}: missing {title: ...}`);
   // every {start_of_x} needs a matching {end_of_x} before the next section starts
   let open = null;
@@ -61,9 +69,54 @@ const songs = files.map(file => {
     // Look-alike letters from other alphabets (e.g. a Cyrillic "С") break search
     const odd = line.match(/[\u0370-\u03FF\u0400-\u04FF]/);
     if (odd) errors.push(`${file}:${i + 1}: non-Latin letter "${odd[0]}" (U+${odd[0].codePointAt(0).toString(16).toUpperCase()})`);
+    // Clear typos in the lyrics (directives and chords aside)
+    if (/^\s*\{/.test(line)) return;
+    const words = line.replace(/\[[^\]]*\]/g, "").match(/[\p{L}'’]+/gu) || [];
+    for (const w of words) {
+      // a word glued to a copy of itself by copy-paste: "lipsticklipstick", "AlmostAlmost"
+      const glued = w.match(/^([\p{L}'’]{3,})\1$/iu);
+      if (glued && new Set(glued[1].toLowerCase()).size >= 3) errors.push(`${file}:${i + 1}: "${w}" looks doubled by copy-paste — "${glued[1]}"?`);
+      // English contraction written without its apostrophe: "dont", "Ive"
+      const fix = english && MISSING_APOSTROPHE[w.toLowerCase()];
+      if (fix) errors.push(`${file}:${i + 1}: "${w}" → "${/^[A-Z]/.test(w) || fix.startsWith("I'") ? fix[0].toUpperCase() + fix.slice(1) : fix}"`);
+    }
   });
   return { file, text, added: addedDate(`${dir}/${file}`) };
 });
+
+// ---- Spelling consistency across songs -------------------------------------------------
+// The same artist must be spelled the same way everywhere ("Sum 41" vs "Sum41" vs "sum 41"), and a
+// song must not be in the songbook twice under different file names.
+// Artists that really are different but look alike can be listed here:
+const DIFFERENT_ARTISTS = [];   // e.g. [["Hannes", "Hanne"]]
+const meta = (text, key) => (text.match(new RegExp(`^\\{\\s*${key}\\s*:\\s*(.*?)\\s*\\}\\s*$`, "m")) || [])[1] || "";
+const simple = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/^the\s+/, "").replace(/[^a-z0-9æøå]/g, "");
+function similarity(a, b) {            // 1 - Levenshtein distance / longer length
+  if (a === b) return 1;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return 1 - d[a.length][b.length] / Math.max(a.length, b.length);
+}
+const allowed = (a, b) => DIFFERENT_ARTISTS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+const artists = new Map();             // exact spelling -> first file using it
+for (const { file, text } of songs) { const a = meta(text, "artist"); if (a && !artists.has(a)) artists.set(a, file); }
+const names = [...artists.keys()];
+for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+  const [a, b] = [names[i], names[j]], [sa, sb] = [simple(a), simple(b)];
+  if (allowed(a, b) || !sa || !sb) continue;
+  if (sa === sb || (Math.min(sa.length, sb.length) >= 4 && similarity(sa, sb) >= 0.85))
+    errors.push(`artist spelled two ways: "${a}" (${artists.get(a)}) and "${b}" (${artists.get(b)}) — use one spelling`);
+}
+for (let i = 0; i < songs.length; i++) for (let j = i + 1; j < songs.length; j++) {
+  const [x, y] = [songs[i], songs[j]];
+  const sameArtist = simple(meta(x.text, "artist")) === simple(meta(y.text, "artist"));
+  const tx = simple(meta(x.text, "title") || meta(x.text, "t")), ty = simple(meta(y.text, "title") || meta(y.text, "t"));
+  if (sameArtist && tx && ty && (tx === ty || similarity(tx, ty) >= 0.9))
+    errors.push(`${y.file}: looks like the same song as ${x.file} — keep one`);
+}
 
 if (errors.length) {
   console.error(`Found ${errors.length} problem(s):\n  ` + errors.join("\n  "));

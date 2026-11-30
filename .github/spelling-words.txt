@@ -1,0 +1,23 @@
+# Words the spelling check (scripts/spelling.py) should accept: correct, but not in its dictionary.
+# One per line, lowercase. Names in the middle of a line are skipped automatically.
+amistad
+bestest
+buffaloland
+dadoudi
+ev'ry
+fakeness
+fantastico
+hellbound
+intro
+jambo
+kryptonite
+mapless
+mindfuck
+oba
+panky
+rock'n'roll
+rockstar
+scooch
+that'll
+trenchtown
+whatcha

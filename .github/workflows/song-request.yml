@@ -62,8 +62,20 @@ jobs:
             2. Find the song's chords. Research the chord progression on the web (chord sites,
                or the link in the request) and pick the most common, playable version. Prefer a capo
                over barre-heavy keys when that's how the song is usually played.
+            2b. Verify the spelling of the title and artist on the web (the artist's official site,
+               Wikipedia, Spotify or similar) and use the official spelling, e.g. "Shut Up!" not "Shut Up",
+               "Kristian Kristensen" not "Kristian Kristiansen". Then compare with the songbook
+               (`grep -h "^{artist:" songs/*.cho | sort -u` and the titles): if the artist is already in
+               the songbook under a different spelling, use the official spelling everywhere, fixing the
+               {artist:} line of those existing songs in the same pull request. If the song itself is
+               already in the songbook, even under a slightly different title or spelling, comment on the
+               issue with the existing song's name and stop. Also check open pull requests
+               (`gh pr list --state open --search "<title>"`): if one already adds this song, comment on
+               the issue with its link and stop.
             3. Lyrics: use ONLY the lyrics pasted in the issue. Never copy lyrics from the web or
-               write them from memory. If the issue has no lyrics, write each section (intro, verse,
+               write them from memory. Do fix plain typos in them (misspelled words, words doubled by
+               copy-paste, missing apostrophes) without changing slang, dialect or ad-libs, and list
+               each correction in the pull request body. If the issue has no lyrics, write each section (intro, verse,
                chorus, bridge…) as chord-only lines like `[C] [G] [Am] [F] x2`, and add
                `{c: Lyrics needed — comment /lyrics on the pull request with the lyrics}` under the header.
             4. Create songs/<slug>.cho, where the slug is the title in lowercase with dashes and
@@ -85,15 +97,15 @@ jobs:
                the songbook.
             5. Run `node build-index.mjs` to check the file, fix any reported problems, then run
                `rm songs/index.json` (it's generated, so never commit it).
-            6. Run `git checkout -b song/issue-${{ github.event.issue.number }}`, commit only the new song
-               file with the message "Add <title> by <artist> (closes #${{ github.event.issue.number }})",
+            6. Run `git checkout -b song/issue-${{ github.event.issue.number }}`, commit the new song file
+               (and any {artist:} spelling fixes from step 2b) with the message "Add <title> by <artist> (closes #${{ github.event.issue.number }})",
                and push the branch. Never push to main.
             7. Open a pull request into main with `gh pr create`. Use the title "Add <title> – <artist>".
-               In the body, say where the chords came from, whether lyrics are included or still
-               needed, and add "Closes #${{ github.event.issue.number }}".
+               In the body, say where the chords came from, how you verified the title and
+               artist spelling (and any spelling fixes), whether lyrics are included or still needed, and add "Closes #${{ github.event.issue.number }}".
                If lyrics are still needed, end the body with: "To add lyrics, comment on this pull request
                with `/lyrics` on the first line and the lyrics below it. The song will be updated automatically."
             8. Comment on the issue with a short note and the pull request link.
           claude_args: |
-            --allowedTools "Read,Edit(songs/**),Glob,Grep,WebSearch,WebFetch,Bash(gh issue view:*),Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(git checkout:*),Bash(git add songs/:*),Bash(git commit:*),Bash(git push:*),Bash(git status:*),Bash(git diff:*),Bash(ls:*),Bash(node build-index.mjs),Bash(rm songs/index.json)"
+            --allowedTools "Read,Edit(songs/**),Glob,Grep,WebSearch,WebFetch,Bash(gh issue view:*),Bash(gh issue edit:*),Bash(gh pr list:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(git checkout:*),Bash(git add songs/:*),Bash(git commit:*),Bash(git push:*),Bash(git status:*),Bash(git diff:*),Bash(ls:*),Bash(node build-index.mjs),Bash(rm songs/index.json)"
             --disallowedTools "Edit(.github/**)"

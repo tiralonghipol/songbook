@@ -47,6 +47,22 @@ ChordPro file, checks it with `build-index.mjs` and opens a pull request that cl
   either `CLAUDE_CODE_OAUTH_TOKEN` (run `claude setup-token` with a Claude Pro/Max account) or `ANTHROPIC_API_KEY`.
   Then create the labels `song-request`, `approved` and `add-lyrics`.
 
+### Spelling
+
+- The request bot checks the title and artist spelling on the web and uses the official spelling. If the artist
+  is already in the songbook under another spelling, it fixes those songs in the same pull request. If the song
+  is already in the songbook, even under a slightly different title, it says so and stops.
+- The lyrics bots fix plain typos in pasted lyrics (misspellings, doubled words, missing apostrophes) but never
+  slang, dialect or ad-libs, and they list every correction.
+- The build fails if one artist is spelled two ways ("Sum 41" / "Sum41") or the same song is in the songbook twice.
+  Genuinely different artists with similar names can be allowed in `DIFFERENT_ARTISTS` in `build-index.mjs`.
+- **Every pull request** is checked, however the song got there (bot, phone, editing on GitHub):
+  - the build fails on clear typos: a word doubled by copy-paste ("lipsticklipstick") or an English contraction
+    without its apostrophe ("dont", "Ive");
+  - the review comment lists possible misspellings in the changed lyrics with a suggestion ("recieve → receive?"),
+    also shown next to the line in "Files changed". Slang, names and ad-libs are skipped. If a flagged word is
+    correct, add it to [`.github/spelling-words.txt`](.github/spelling-words.txt).
+
 ### Reviewing a song pull request
 
 Every pull request that adds or changes a song gets a **🎸 Preview** comment from

@@ -1,7 +1,10 @@
-# Comments a preview link on every pull request that adds or changes a song, so it can be checked
-# on a phone in the real song view (key, capo, autoscroll…) before merging. The link points at the
-# pull request's latest commit; the comment is updated whenever the pull request changes.
-name: Song preview
+# On every pull request that adds or changes a song, comments:
+# - a preview link per song, to check it on a phone in the real song view (key, capo, autoscroll…)
+#   before merging. The link points at the pull request's latest commit.
+# - possible misspellings in the changed lyrics (scripts/spelling.py), also shown next to the lines
+#   in "Files changed". Clear typos (doubled words, missing apostrophes) fail the Build & deploy check.
+# The same comment is updated whenever the pull request changes.
+name: Song review
 
 on:
   pull_request:
@@ -22,7 +25,19 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - name: Post or update the preview comment
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check spelling of the changed lyrics
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyspellchecker
+          "$RUNNER_TEMP/venv/bin/python" scripts/spelling.py "$BASE" "$RUNNER_TEMP/spelling.md"
+
+      - name: Post or update the review comment
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -54,6 +69,8 @@ jobs:
                 echo "- **[${title:-$file}](${SITE}/#/preview/${SHA}/${file})**"
               done <<< "$FILES"
             fi
+            echo
+            cat "$RUNNER_TEMP/spelling.md"
             echo
             echo "<sub>Updated for ${SHA:0:7}.</sub>"
           } > "$RUNNER_TEMP/body.md"
