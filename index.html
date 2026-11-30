@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16161a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Songbook</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎸</text></svg>">
+<style>
+  :root {
+    --bg: #16161a; --surface: #1f1f25; --line: #2e2e36; --text: #ececf1;
+    --muted: #9a9aa8; --chord: #f5a623; --accent: #f5a623; --chorus: #f5a62318;
+    --lyric-size: 18px;
+  }
+  :root.light {
+    --bg: #fbfaf7; --surface: #ffffff; --line: #e4e1da; --text: #1d1c1a;
+    --muted: #6f6b63; --chord: #c2410c; --accent: #c2410c; --chorus: #c2410c10;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-text-size-adjust: 100%; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  a { color: inherit; text-decoration: none; }
+
+  header { position: sticky; top: 0; z-index: 10; background: var(--bg);
+    border-bottom: 1px solid var(--line); padding: 10px 14px;
+    padding-top: max(10px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icon-btn { background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    min-width: 40px; height: 40px; padding: 0 10px; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center; gap: 6px; }
+  .icon-btn.on { border-color: var(--accent); color: var(--accent); }
+  main { max-width: 760px; margin: 0 auto; padding: 12px 14px 120px; }
+
+  /* list */
+  .search { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--surface); outline: none; }
+  .search:focus { border-color: var(--accent); }
+  .tags { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 4px; scrollbar-width: none; }
+  .tag { flex: none; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--surface); font-size: 13px; color: var(--muted); cursor: pointer; }
+  .tag.on { border-color: var(--accent); color: var(--accent); }
+  .songs { list-style: none; margin: 8px 0 0; padding: 0; }
+  .songs li a { display: flex; align-items: baseline; gap: 10px; padding: 13px 4px;
+    border-bottom: 1px solid var(--line); }
+  .songs .t { font-weight: 600; }
+  .songs .a { color: var(--muted); font-size: 14px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .songs .k { color: var(--chord); font-size: 13px; font-weight: 600; }
+  .badge { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--chorus); color: var(--chord); }
+  .count { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .empty { color: var(--muted); text-align: center; padding: 40px 0; }
+  .fab { position: fixed; right: 18px; bottom: max(18px, env(safe-area-inset-bottom)); width: 56px; height: 56px;
+    border-radius: 18px; background: var(--accent); color: #111; border: 0; font-size: 28px;
+    box-shadow: 0 6px 20px #0006; cursor: pointer; }
+
+  /* song view */
+  .meta { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+  .meta b { color: var(--chord); }
+  .sheet { font-size: var(--lyric-size); }
+  .ln { margin: 0; min-height: 1.3em; white-space: pre-wrap; }
+  .ln.has-chords { display: flex; flex-wrap: wrap; align-items: flex-end; margin-top: .25em; }
+  .seg { display: inline-flex; flex-direction: column; white-space: pre; }
+  .seg .c { color: var(--chord); font-weight: 700; font-size: .85em; line-height: 1.25; padding-right: .45em; min-height: 1.25em; }
+  .seg .l { line-height: 1.3; }
+  .chordrow { display: flex; flex-wrap: wrap; gap: .2em .8em; align-items: baseline; margin: .3em 0; }
+  .chordrow b { color: var(--chord); font-size: .9em; }
+  .chordrow i { color: var(--muted); font-style: normal; font-size: .8em; }
+  .chordrow i:empty { display: none; }
+  .section { margin: 0 0 1em; }
+  .section.chorus { background: var(--chorus); border-left: 3px solid var(--chord); padding: 6px 10px; border-radius: 0 8px 8px 0; }
+  .label { font-size: .7em; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 2px; }
+  .comment { color: var(--muted); font-style: italic; font-size: .85em; margin: .6em 0 .2em; }
+  .tab { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .75em; white-space: pre; overflow-x: auto; margin: .4em 0; }
+
+  .toolbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface);
+    border-top: 1px solid var(--line); padding: 8px 10px; padding-bottom: max(8px, env(safe-area-inset-bottom));
+    display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .grp { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .grp button { background: none; border: 0; height: 38px; min-width: 34px; cursor: pointer; padding: 0 8px; }
+  .grp span { font-size: 12px; color: var(--muted); padding: 0 2px; min-width: 44px; text-align: center; }
+  .grp span b { color: var(--text); font-size: 14px; display: block; line-height: 1; }
+
+  /* editor */
+  .editor { display: grid; gap: 12px; }
+  textarea { width: 100%; min-height: 45vh; padding: 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--surface); font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical; outline: none; }
+  textarea:focus { border-color: var(--accent); }
+  .preview { border: 1px dashed var(--line); border-radius: 12px; padding: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+  .btn.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .hint code { background: var(--surface); padding: 1px 5px; border-radius: 4px; }
+  /* wide screens (tablet / phone in landscape): two columns so more of the song fits on one screen */
+  @media (min-width: 760px) {
+    main.song-view { max-width: 1200px; }
+    main.song-view .sheet { columns: 2; column-gap: 48px; column-rule: 1px solid var(--line); }
+    .sheet .section, .sheet .ln { break-inside: avoid; }
+  }
+  .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--text); color: var(--bg);
+    padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 50; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ CONFIG ============
+   Usually auto-detected from the GitHub Pages URL. Set these only if
+   you use a custom domain or a different branch. */
+const CONFIG = { owner: "", repo: "", branch: "main", songsDir: "songs" };
+
+(function detectRepo() {
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+  if (!m) return;
+  CONFIG.owner ||= m[1];
+  const first = location.pathname.split("/").filter(Boolean)[0];
+  CONFIG.repo ||= (first && !first.includes(".")) ? first : `${m[1]}.github.io`;
+})();
+
+/* ============ STATE ============ */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("sb:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("sb:" + k, JSON.stringify(v)); } catch {} },
+};
+let SONGS = [];           // {file, text, meta, draft?}
+let activeTag = null, query = "";
+let scrollTimer = null, wakeLock = null;
+
+if (store.get("theme", "dark") === "light") document.documentElement.classList.add("light");
+document.documentElement.style.setProperty("--lyric-size", store.get("size", 18) + "px");
+
+/* ============ CHORDPRO ============ */
+const DIR_ALIASES = { t: "title", st: "subtitle", su: "subtitle", c: "comment", ci: "comment", soc: "start_of_chorus",
+  eoc: "end_of_chorus", sov: "start_of_verse", eov: "end_of_verse", sob: "start_of_bridge", eob: "end_of_bridge",
+  sot: "start_of_tab", eot: "end_of_tab" };
+
+function parseMeta(text) {
+  const meta = { title: "", artist: "", key: "", capo: 0, tags: [] };
+  for (const raw of text.split(/\r?\n/)) {
+    const m = raw.trim().match(/^\{\s*([\w_]+)\s*(?::\s*(.*?))?\s*\}$/);
+    if (!m) continue;
+    const name = DIR_ALIASES[m[1].toLowerCase()] || m[1].toLowerCase(), val = (m[2] || "").trim();
+    if (name === "title") meta.title = val;
+    else if (name === "artist" || name === "subtitle") meta.artist ||= val;
+    else if (name === "key") meta.key = val;
+    else if (name === "capo") meta.capo = parseInt(val) || 0;
+    else if (name === "tags" || name === "tag") meta.tags.push(...val.split(",").map(s => s.trim().toLowerCase()).filter(Boolean));
+  }
+  return meta;
+}
+
+const SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const FLAT  = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+const NOTE_IX = { C:0,"B#":0,"C#":1,Db:1,D:2,"D#":3,Eb:3,E:4,Fb:4,F:5,"E#":5,"F#":6,Gb:6,G:7,"G#":8,Ab:8,A:9,"A#":10,Bb:10,B:11,Cb:11 };
+const FLAT_KEYS = new Set(["F","Bb","Eb","Ab","Db","Gb","Dm","Gm","Cm","Fm","Bbm","Ebm"]);
+
+function shiftNote(note, n, useFlats) {
+  const ix = NOTE_IX[note];
+  if (ix == null) return note;
+  return (useFlats ? FLAT : SHARP)[((ix + n) % 12 + 12) % 12];
+}
+function transposeChord(chord, n, useFlats) {
+  if (!n) return chord;
+  return chord.replace(/(^|\/)([A-G][#b]?)/g, (_, pre, note) => pre + shiftNote(note, n, useFlats));
+}
+// Conventional key spellings (Bb not A#, F#m not Gbm, ...)
+const MAJOR_NAMES = ["C","Db","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
+const MINOR_NAMES = ["C","C#","D","Eb","E","F","F#","G","G#","A","Bb","B"];
+function keyAfter(key, n) {
+  if (!key) return "";
+  const m = key.match(/^([A-G][#b]?)(.*)$/);
+  if (!m || NOTE_IX[m[1]] == null) return key;
+  const minor = /^m(?!aj)/.test(m[2]);
+  return (minor ? MINOR_NAMES : MAJOR_NAMES)[((NOTE_IX[m[1]] + n) % 12 + 12) % 12] + m[2];
+}
+
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
+
+function renderSheet(text, shift, key) {
+  const target = keyAfter(key, shift);
+  const useFlats = target ? (FLAT_KEYS.has(target) || /^[A-G]b/.test(target)) : /\[[A-G]b/.test(text);
+  let html = "", section = null, inTab = false;
+  const open = (type, label) => { close(); section = type;
+    html += `<div class="section ${type}">` + (label ? `<div class="label">${esc(label)}</div>` : ""); };
+  const close = () => { if (section) html += "</div>"; section = null; };
+
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/\s+$/, "");
+    const d = line.trim().match(/^\{\s*([\w_]+)\s*(?::\s*(.*?))?\s*\}$/);
+    if (d) {
+      const name = DIR_ALIASES[d[1].toLowerCase()] || d[1].toLowerCase(), val = d[2] || "";
+      if (name === "start_of_chorus") open("chorus", val || "Chorus");
+      else if (name === "start_of_verse") open("verse", val);
+      else if (name === "start_of_bridge") open("bridge", val || "Bridge");
+      else if (name === "start_of_tab") { inTab = true; html += `<div class="tab">`; }
+      else if (name === "end_of_tab") { inTab = false; html += `</div>`; }
+      else if (name.startsWith("end_of_")) close();
+      else if (name === "comment") html += `<div class="comment">${esc(val)}</div>`;
+      else if (name === "chorus") html += `<div class="comment">Chorus</div>`;
+      continue;
+    }
+    if (inTab) { html += esc(raw) + "\n"; continue; }
+    if (line.startsWith("#")) continue;
+    if (!line.includes("[")) { html += `<p class="ln">${esc(line) || "&nbsp;"}</p>`; continue; }
+
+    // Chord-only line (intro, instrumental, "| C | G | x2"): one compact row
+    if (!line.replace(/\[[^\]]*\]/g, "").replace(/\(?x\d+\)?|\d+x|[|:\-–\s]/gi, "").trim()) {
+      const row = line.replace(/\[([^\]]*)\]|([^\[]+)/g, (_, c, t) =>
+        c != null ? `<b>${esc(transposeChord(c, shift, useFlats))}</b>` : `<i>${esc(t.trim())}</i>`);
+      html += `<div class="ln chordrow">${row}</div>`;
+      continue;
+    }
+    let out = "";
+    const re = /\[([^\]]*)\]/g; let m, last = 0, pending = null;
+    const segs = [];
+    while ((m = re.exec(line))) {
+      const before = line.slice(last, m.index);
+      if (pending !== null || before) segs.push({ c: pending, l: before });
+      pending = m[1]; last = re.lastIndex;
+    }
+    segs.push({ c: pending, l: line.slice(last) });
+    for (const s of segs) {
+      const chord = s.c == null ? "" : transposeChord(s.c, shift, useFlats);
+      // Split lyrics into words so long lines wrap between words, not whole chunks.
+      const words = s.l.match(/\S*\s*/g).filter(Boolean);
+      if (!words.length) words.push("");
+      words.forEach((w, i) => {
+        out += `<span class="seg"><span class="c">${i === 0 ? (esc(chord) || "&nbsp;") : "&nbsp;"}</span><span class="l">${esc(w) || "&nbsp;"}</span></span>`;
+      });
+    }
+    html += `<div class="ln has-chords">${out}</div>`;
+  }
+  close();
+  return html;
+}
+
+/* ============ LOADING ============ */
+async function loadSongs() {
+  let list = [];
+  try {
+    const r = await fetch(`${CONFIG.songsDir}/index.json?v=${Date.now()}`, { cache: "no-store" });
+    if (r.ok) list = await r.json();
+  } catch {}
+  const drafts = store.get("drafts", {});
+  const byFile = new Map(list.map(s => [s.file, s]));
+  for (const [file, text] of Object.entries(drafts)) byFile.set(file, { file, text, draft: true });
+  SONGS = [...byFile.values()].map(s => ({ ...s, meta: parseMeta(s.text) }))
+    .map(s => ({ ...s, meta: { ...s.meta, title: s.meta.title || s.file.replace(/\.\w+$/, "") } }))
+    .sort((a, b) => a.meta.title.localeCompare(b.meta.title));
+}
+
+/* ============ VIEWS ============ */
+const $hdr = document.getElementById("hdr"), $app = document.getElementById("app");
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); }
+function slug(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "song"; }
+function themeBtn() { return `<button class="icon-btn" id="theme" title="Light/dark">🌓</button>`; }
+function bindTheme() { document.getElementById("theme").onclick = () => {
+  const light = document.documentElement.classList.toggle("light"); store.set("theme", light ? "light" : "dark"); }; }
+
+function viewList() {
+  stopScroll();
+  $app.classList.remove("song-view");
+  $hdr.innerHTML = `<h1>🎸 Songbook</h1>${themeBtn()}`;
+  bindTheme();
+  const tags = [...new Set(SONGS.flatMap(s => s.meta.tags))].sort();
+  $app.innerHTML = `
+    <input class="search" id="q" type="search" placeholder="Search title, artist, lyrics…" value="${esc(query)}" autocomplete="off">
+    ${tags.length ? `<div class="tags">${tags.map(t => `<button class="tag ${t === activeTag ? "on" : ""}" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}
+    <ul class="songs" id="list"></ul><div class="count" id="count"></div>
+    <button class="fab" id="new" title="New song">+</button>`;
+  const draw = () => {
+    const q = query.toLowerCase().trim();
+    const hits = SONGS.filter(s => (!activeTag || s.meta.tags.includes(activeTag)) &&
+      (!q || (s.meta.title + " " + s.meta.artist + " " + s.text.replace(/\[[^\]]*\]/g, "")).toLowerCase().includes(q)));
+    document.getElementById("list").innerHTML = hits.map(s => `
+      <li><a href="#/song/${encodeURIComponent(s.file)}"><span class="t">${esc(s.meta.title)}</span>
+      <span class="a">${esc(s.meta.artist)}</span>${s.draft ? `<span class="badge">draft</span>` : ""}
+      ${s.meta.key ? `<span class="k">${esc(s.meta.key)}</span>` : ""}</a></li>`).join("")
+      || `<li class="empty">${SONGS.length ? "No matches" : "No songs yet — tap + to add one"}</li>`;
+    document.getElementById("count").textContent = SONGS.length ? `${hits.length} of ${SONGS.length} songs` : "";
+  };
+  draw();
+  document.getElementById("q").oninput = e => { query = e.target.value; draw(); };
+  $app.querySelectorAll(".tag").forEach(b => b.onclick = () => { activeTag = activeTag === b.dataset.t ? null : b.dataset.t; viewList(); });
+  document.getElementById("new").onclick = () => location.hash = "#/new";
+}
+
+function viewSong(file) {
+  const song = SONGS.find(s => s.file === file);
+  if (!song) { location.hash = "#/"; return; }
+  $app.classList.add("song-view");
+  const prefs = store.get("song:" + file, {});
+  let transpose = prefs.transpose || 0, capo = prefs.capo ?? song.meta.capo, speed = store.get("speed", 25);
+
+  $hdr.innerHTML = `<a class="icon-btn" href="#/" title="Back">‹</a><h1>${esc(song.meta.title)}</h1>
+    <a class="icon-btn" href="#/edit/${encodeURIComponent(file)}" title="Edit">✎</a>${themeBtn()}`;
+  bindTheme();
+
+  // Written chords = shapes played at the file's {capo}. "key ±" changes the sounding key;
+  // "capo ±" keeps the sounding key and changes the shapes.
+  const draw = () => {
+    const fileCapo = song.meta.capo;
+    const shift = transpose - (capo - fileCapo);
+    const soundKey = keyAfter(song.meta.key, fileCapo + transpose);
+    const shapeKey = keyAfter(song.meta.key, shift);
+    $app.innerHTML = `
+      <div class="meta">${esc(song.meta.artist)}${song.meta.artist && soundKey ? " · " : ""}
+        ${soundKey ? `Key <b>${esc(soundKey)}</b>` : ""}${capo ? ` · Capo ${capo}${shapeKey ? ` (play <b>${esc(shapeKey)}</b> shapes)` : ""}` : ""}
+        ${song.draft ? ` · <span class="badge">draft — only on this device</span>` : ""}</div>
+      <div class="sheet">${renderSheet(song.text, shift, song.meta.key)}</div>`;
+    document.getElementById("tv").innerHTML = `<b>${transpose > 0 ? "+" : ""}${transpose}</b>key`;
+    document.getElementById("cv").innerHTML = `<b>${capo}</b>capo`;
+    store.set("song:" + file, { transpose, capo });
+  };
+
+  document.querySelector(".toolbar")?.remove();
+  const bar = document.createElement("div");
+  bar.className = "toolbar";
+  bar.innerHTML = `
+    <div class="grp"><button data-a="t-">−</button><span id="tv"></span><button data-a="t+">+</button></div>
+    <div class="grp"><button data-a="c-">−</button><span id="cv"></span><button data-a="c+">+</button></div>
+    <div class="grp"><button data-a="f-">A−</button><button data-a="f+">A+</button></div>
+    <div class="grp"><button data-a="play" id="play">▶</button><button data-a="s-">−</button><span id="sv"><b>${speed}</b>speed</span><button data-a="s+">+</button></div>`;
+  document.body.appendChild(bar);
+  bar.onclick = e => {
+    const a = e.target.closest("button")?.dataset.a; if (!a) return;
+    if (a === "t-") transpose = transpose <= -11 ? 0 : transpose - 1;
+    if (a === "t+") transpose = transpose >= 11 ? 0 : transpose + 1;
+    if (a === "c-") capo = Math.max(0, capo - 1);
+    if (a === "c+") capo = Math.min(11, capo + 1);
+    if (a === "f-" || a === "f+") {
+      const size = Math.min(32, Math.max(12, store.get("size", 18) + (a === "f+" ? 2 : -2)));
+      store.set("size", size); document.documentElement.style.setProperty("--lyric-size", size + "px"); return;
+    }
+    if (a === "s-" || a === "s+") {
+      speed = Math.min(150, Math.max(5, speed + (a === "s+" ? 5 : -5))); store.set("speed", speed);
+      document.getElementById("sv").innerHTML = `<b>${speed}</b>speed`; scrollSpeed = speed; return;
+    }
+    if (a === "play") { scrollTimer ? stopScroll() : startScroll(speed); return; }
+    draw();
+  };
+  draw();
+  window.scrollTo(0, 0);
+}
+
+let scrollSpeed = 25;
+function startScroll(speed) {
+  scrollSpeed = speed;
+  let last = performance.now(), acc = 0;
+  const step = now => {
+    acc += (now - last) / 1000 * scrollSpeed * 0.6; last = now;
+    if (acc >= 1) { window.scrollBy(0, Math.floor(acc)); acc -= Math.floor(acc); }
+    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 2) return stopScroll();
+    scrollTimer = requestAnimationFrame(step);
+  };
+  scrollTimer = requestAnimationFrame(step);
+  const p = document.getElementById("play"); if (p) p.textContent = "⏸";
+  navigator.wakeLock?.request("screen").then(l => wakeLock = l).catch(() => {});
+}
+function stopScroll() {
+  if (scrollTimer) cancelAnimationFrame(scrollTimer);
+  scrollTimer = null;
+  const p = document.getElementById("play"); if (p) p.textContent = "▶";
+  wakeLock?.release().catch(() => {}); wakeLock = null;
+}
+
+const TEMPLATE = `{title: New Song}
+{artist: }
+{key: G}
+{capo: 0}
+{tags: }
+
+{start_of_verse: Verse 1}
+[G]Lyrics go here with [C]chords in [G]brackets
+[D]right before the syllable they [G]land on
+{end_of_verse}
+
+{start_of_chorus}
+[C]This is the [G]chorus
+{end_of_chorus}
+`;
+
+function viewEdit(file) {
+  stopScroll();
+  $app.classList.remove("song-view");
+  document.querySelector(".toolbar")?.remove();
+  const existing = file ? SONGS.find(s => s.file === file) : null;
+  const drafts = store.get("drafts", {});
+  const isNew = !existing || (existing.draft && !existing.published);
+  let text = existing ? existing.text : (store.get("newDraft", "") || TEMPLATE);
+
+  $hdr.innerHTML = `<a class="icon-btn" href="${existing ? "#/song/" + encodeURIComponent(file) : "#/"}">‹</a>
+    <h1>${existing ? "Edit" : "New song"}</h1>${themeBtn()}`;
+  bindTheme();
+  const repoOk = CONFIG.owner && CONFIG.repo;
+  $app.innerHTML = `
+    <div class="editor">
+      <textarea id="src" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(text)}</textarea>
+      <div class="row">
+        <button class="btn primary" id="publish">${repoOk ? "Save to GitHub" : "Copy text"}</button>
+        <button class="btn" id="draft">Save draft on phone</button>
+        ${existing?.draft ? `<button class="btn" id="discard">Delete draft</button>` : ""}
+      </div>
+      <div class="hint">Put chords in <code>[brackets]</code> right before the syllable. Sections: <code>{soc}</code>…<code>{eoc}</code> for chorus,
+        <code>{sov: Verse 2}</code>…<code>{eov}</code>. Notes: <code>{c: Repeat x2}</code>. Tags: <code>{tags: campfire, easy}</code>.
+        ${repoOk ? `“Save to GitHub” opens GitHub with your song filled in — just tap <b>Commit changes</b>. It appears here about a minute later.` : `Not on GitHub Pages, so publishing is off — copy the text into a <code>.cho</code> file in your repo's <code>songs/</code> folder.`}</div>
+      <div class="hint">Preview</div>
+      <div class="preview sheet" id="pv"></div>
+    </div>`;
+  const $src = document.getElementById("src"), $pv = document.getElementById("pv");
+  const update = () => { text = $src.value; const m = parseMeta(text); $pv.innerHTML = renderSheet(text, 0, m.key);
+    if (!existing) store.set("newDraft", text); };
+  $src.oninput = update; update();
+
+  const fileName = () => existing ? existing.file : slug(parseMeta(text).title) + ".cho";
+
+  document.getElementById("draft").onclick = async () => {
+    const f = fileName(); const d = store.get("drafts", {}); d[f] = text; store.set("drafts", d);
+    store.set("newDraft", ""); await loadSongs(); toast("Draft saved on this device"); location.hash = "#/song/" + encodeURIComponent(f);
+  };
+  document.getElementById("discard")?.addEventListener("click", async () => {
+    const d = store.get("drafts", {}); delete d[file]; store.set("drafts", d); await loadSongs(); location.hash = "#/";
+  });
+  document.getElementById("publish").onclick = async () => {
+    try { await navigator.clipboard.writeText(text); } catch {}
+    if (!repoOk) { toast("Copied to clipboard"); return; }
+    const f = fileName();
+    const base = `https://github.com/${CONFIG.owner}/${CONFIG.repo}`;
+    const publishedExists = existing && !existing.draft;
+    if (publishedExists) {
+      toast("Copied — paste it into the GitHub editor");
+      window.open(`${base}/edit/${CONFIG.branch}/${CONFIG.songsDir}/${encodeURIComponent(f)}`, "_blank");
+    } else {
+      const url = `${base}/new/${CONFIG.branch}/${CONFIG.songsDir}?filename=${encodeURIComponent(f)}&value=${encodeURIComponent(text)}`;
+      window.open(url, "_blank");
+      const d = store.get("drafts", {}); d[f] = text; store.set("drafts", d); store.set("newDraft", "");
+      toast("Opened GitHub — tap Commit changes");
+    }
+  };
+}
+
+/* ============ ROUTER ============ */
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1) || "/");
+  if (!h.startsWith("/song/")) document.querySelector(".toolbar")?.remove();
+  if (h.startsWith("/song/")) viewSong(h.slice(6));
+  else if (h.startsWith("/edit/")) viewEdit(h.slice(6));
+  else if (h === "/new") viewEdit(null);
+  else viewList();
+}
+window.addEventListener("hashchange", route);
+// Touching the lyrics pauses autoscroll (but not taps on the toolbar).
+window.addEventListener("touchstart", e => { if (scrollTimer && !e.target.closest(".toolbar")) stopScroll(); }, { passive: true });
+
+// Drop local drafts once the same file is live on GitHub with identical text.
+loadSongs().then(() => {
+  const d = store.get("drafts", {}); let changed = false;
+  fetch(`${CONFIG.songsDir}/index.json?v=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : []).then(list => {
+    for (const s of list) if (d[s.file] != null && d[s.file].trim() === s.text.trim()) { delete d[s.file]; changed = true; }
+    if (changed) { store.set("drafts", d); loadSongs().then(route); }
+  }).catch(() => {});
+  route();
+});
+</script>
+</body>
+</html>
