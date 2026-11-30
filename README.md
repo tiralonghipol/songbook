@@ -114,6 +114,9 @@ is updated whenever the pull request changes (e.g. after `/lyrics`). Any branch 
   the newest); the choice is remembered on the device. Search covers title, artist and lyrics, with tag filters from
   `{tags: norsk}` / `{tags: english}`. "Added" is the date of the commit that first added the song file
   (`build-index.mjs` reads it from git, so the build checks out the full history).
+- **Artists view:** the **Songs / Artists** switch above the list groups songs by artist. Tap an artist to expand their
+  songs right there, and tap again to close. Artists sort by name, number of songs, language or most recently added.
+  While searching or filtering, every matching artist opens. The view and which artists are open are remembered.
 - **Changes:** ✎ on a song opens a **✏️ Change a song** issue with the song filled in. Describe the change (a chord,
   the capo, corrected lines…) and [song-change.yml](.github/workflows/song-change.yml) makes just that change in a
   pull request for review. Your own requests start right away; other people's need the `approved` label. The site
