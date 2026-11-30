@@ -47,6 +47,20 @@
     background: var(--surface); font-size: 13px; color: var(--muted); cursor: pointer; }
   .tag.on { border-color: var(--accent); color: var(--accent); }
   .songs { list-style: none; margin: 8px 0 0; padding: 0; }
+  .mode { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .mode button { background: var(--surface); border: 0; padding: 5px 11px; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .mode button.on { background: var(--accent); color: #111; font-weight: 600; }
+  .cols.artist-cols, .songs .arow, .songs .sub li a { grid-template-columns: minmax(0, 1.85fr) 44px 34px 60px; }
+  .cols.artist-cols button:nth-child(2) { text-align: right; }
+  .songs .arow { display: grid; gap: 10px; align-items: baseline;
+    width: 100%; padding: 13px 4px; background: none; border: 0; border-bottom: 1px solid var(--line);
+    text-align: left; cursor: pointer; color: var(--text); font: inherit; }
+  .songs .arow .t::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--muted); transition: transform .15s; }
+  .songs .arow[aria-expanded="true"] .t::before { transform: rotate(90deg); }
+  .songs .arow .n { color: var(--muted); font-size: 13px; text-align: right; }
+  .songs .sub { list-style: none; margin: 0; padding: 0; background: var(--surface); }
+  .songs .sub li a { padding-left: calc(4px + 1.1em); }
+  .songs .sub li a .t { grid-column: span 2; font-weight: 500; }
   .cols, .songs li a { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 34px 60px;
     gap: 10px; align-items: baseline; }
   .cols { margin-top: 10px; padding: 0 4px 6px; border-bottom: 1px solid var(--line); }
@@ -143,6 +157,10 @@ let SONGS = [];           // {file, text, added, meta}
 let activeTag = null, query = "";
 // List sorting: by "title" | "artist" | "lang" | "added", dir 1 = ascending, -1 = descending
 let sort = store.get("sort", { by: "title", dir: 1 });
+// List mode: "songs" (one row per song) or "artists" (one row per artist, tap to expand their songs)
+let listMode = store.get("listMode", "songs");
+let artistSort = store.get("artistSort", { by: "artist", dir: 1 });
+const openArtists = new Set(store.get("openArtists", []));
 let scrollTimer = null, wakeLock = null, loadError = false;
 
 // Songs are only changed through GitHub now: drop drafts left by the old in-app editor
@@ -345,7 +363,9 @@ function viewList() {
   const tags = [...new Set(SONGS.flatMap(s => s.meta.tags))].sort();
   $app.innerHTML = `
     <input class="search" id="q" type="search" placeholder="Search title, artist, lyrics…" value="${esc(query)}" autocomplete="off">
-    ${tags.length ? `<div class="tags">${tags.map(t => `<button class="tag ${t === activeTag ? "on" : ""}" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}
+    <div class="tags"><div class="mode" id="mode">${[["songs", "Songs"], ["artists", "Artists"]].map(([k, n]) =>
+      `<button data-mode="${k}" class="${listMode === k ? "on" : ""}" aria-pressed="${listMode === k}">${n}</button>`).join("")}</div>${
+      tags.map(t => `<button class="tag ${t === activeTag ? "on" : ""}" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
     <div class="cols" id="cols"></div>
     <ul class="songs" id="list"></ul><div class="count" id="count"></div>`;
   const COLS = [["title", "Song"], ["artist", "Artist"], ["lang", "Lang"], ["added", "Added"]];
@@ -353,26 +373,77 @@ function viewList() {
     const q = query.toLowerCase().trim();
     const hits = SONGS.filter(s => (!activeTag || s.meta.tags.includes(activeTag)) &&
       (!q || (s.meta.title + " " + s.meta.artist + " " + s.text.replace(/\[[^\]]*\]/g, "")).toLowerCase().includes(q)));
+    const empty = `<li class="empty">${SONGS.length ? "No matches" : loadError ? "Couldn't load the songs — check your connection and reload" : "No songs yet"}${
+           q && requestUrl(query.trim()) ? `<br><a class="req" href="${esc(requestUrl(query.trim()))}" target="_blank" rel="noopener">🎵 Request “${esc(query.trim())}”</a>` : ""}</li>`;
+    const header = (cols, st) => cols.map(([k, name]) =>
+      `<button data-sort="${k}" class="${st.by === k ? "on" : ""}">${name}${st.by === k ? (st.dir > 0 ? " ▲" : " ▼") : ""}</button>`).join("");
+    const offline = navigator.onLine ? "" : " · offline, showing saved songs";
+    if (listMode === "artists") {
+      const groups = new Map();
+      for (const s of hits) {
+        const a = s.meta.artist || "Unknown artist";
+        if (!groups.has(a)) groups.set(a, []);
+        groups.get(a).push(s);
+      }
+      const rows = [...groups].map(([artist, list]) => ({
+        artist, list: list.sort((a, b) => collator.compare(a.meta.title, b.meta.title)),
+        langs: [...new Set(list.map(langCode).filter(Boolean))].join("/"),
+        latest: Math.max(...list.map(addedTime)),
+      }));
+      const keys = {
+        artist: (a, b) => collator.compare(a.artist, b.artist),
+        count: (a, b) => a.list.length - b.list.length,
+        lang: (a, b) => collator.compare(a.langs, b.langs),
+        added: (a, b) => a.latest - b.latest,
+      };
+      rows.sort((a, b) => artistSort.dir * (keys[artistSort.by] || keys.artist)(a, b) || keys.artist(a, b));
+      const cols = document.getElementById("cols");
+      cols.classList.add("artist-cols");
+      cols.innerHTML = header([["artist", "Artist"], ["count", "Songs"], ["lang", "Lang"], ["added", "Added"]], artistSort);
+      // while searching or filtering, every matching artist is shown open
+      const forced = !!q || !!activeTag;
+      document.getElementById("list").innerHTML = rows.map(r => {
+        const open = forced || openArtists.has(r.artist);
+        return `<li class="artist"><button class="arow" data-artist="${esc(r.artist)}" aria-expanded="${open}">
+          <span class="t">${esc(r.artist)}</span><span class="n">${r.list.length}</span>
+          <span class="l">${esc(r.langs)}</span><span class="d">${esc(shortDate(new Date(r.latest).toISOString()))}</span></button>
+          ${open ? `<ul class="sub">${r.list.map(s => `<li><a href="#/song/${encodeURIComponent(s.file)}">
+            <span class="t">${esc(s.meta.title)}</span><span class="l">${esc(langCode(s))}</span>
+            <span class="d">${esc(shortDate(s.added))}</span></a></li>`).join("")}</ul>` : ""}</li>`;
+      }).join("") || empty;
+      document.getElementById("count").textContent = SONGS.length
+        ? `${rows.length} artist${rows.length === 1 ? "" : "s"} · ${hits.length} of ${SONGS.length} songs${offline}` : "";
+      return;
+    }
+    document.getElementById("cols").classList.remove("artist-cols");
     sortSongs(hits);
-    document.getElementById("cols").innerHTML = COLS.map(([k, name]) =>
-      `<button data-sort="${k}" class="${sort.by === k ? "on" : ""}">${name}${sort.by === k ? (sort.dir > 0 ? " ▲" : " ▼") : ""}</button>`).join("");
+    document.getElementById("cols").innerHTML = header(COLS, sort);
     document.getElementById("list").innerHTML = hits.map(s => `
       <li><a href="#/song/${encodeURIComponent(s.file)}"><span class="t">${esc(s.meta.title)}</span>
       <span class="a">${esc(s.meta.artist)}</span>
       <span class="l">${esc(langCode(s))}</span>
-      <span class="d">${esc(shortDate(s.added))}</span></a></li>`).join("")
-      || `<li class="empty">${SONGS.length ? "No matches" : loadError ? "Couldn't load the songs — check your connection and reload" : "No songs yet"}${
-           q && requestUrl(query.trim()) ? `<br><a class="req" href="${esc(requestUrl(query.trim()))}" target="_blank" rel="noopener">🎵 Request “${esc(query.trim())}”</a>` : ""}</li>`;
-    document.getElementById("count").textContent = SONGS.length
-      ? `${hits.length} of ${SONGS.length} songs${navigator.onLine ? "" : " · offline, showing saved songs"}` : "";
+      <span class="d">${esc(shortDate(s.added))}</span></a></li>`).join("") || empty;
+    document.getElementById("count").textContent = SONGS.length ? `${hits.length} of ${SONGS.length} songs${offline}` : "";
   };
   draw();
   document.getElementById("q").oninput = e => { query = e.target.value; draw(); };
   document.getElementById("cols").onclick = e => {
     const k = e.target.closest("button")?.dataset.sort; if (!k) return;
-    // same column: reverse; new column: A→Z, except dates which start with the newest
-    sort = sort.by === k ? { by: k, dir: -sort.dir } : { by: k, dir: k === "added" ? -1 : 1 };
-    store.set("sort", sort); draw();
+    // same column: reverse; new column: A→Z, except dates and song counts which start with the most
+    const next = st => st.by === k ? { by: k, dir: -st.dir } : { by: k, dir: k === "added" || k === "count" ? -1 : 1 };
+    if (listMode === "artists") { artistSort = next(artistSort); store.set("artistSort", artistSort); }
+    else { sort = next(sort); store.set("sort", sort); }
+    draw();
+  };
+  document.getElementById("mode").onclick = e => {
+    const m = e.target.closest("button")?.dataset.mode; if (!m || m === listMode) return;
+    listMode = m; store.set("listMode", m); viewList();
+  };
+  document.getElementById("list").onclick = e => {
+    const row = e.target.closest(".arow"); if (!row || query.trim() || activeTag) return;
+    const a = row.dataset.artist;
+    openArtists.has(a) ? openArtists.delete(a) : openArtists.add(a);
+    store.set("openArtists", [...openArtists]); draw();
   };
   $app.querySelectorAll(".tag").forEach(b => b.onclick = () => { activeTag = activeTag === b.dataset.t ? null : b.dataset.t; viewList(); });
 }

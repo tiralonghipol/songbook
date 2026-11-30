@@ -50,6 +50,47 @@ test.describe("song list", () => {
     for (const lang of await page.locator(".songs .l").allInnerTexts()) expect(lang).toBe("NO");
   });
 
+  test("artists view: expandable artists, without leaving the list", async ({ page }) => {
+    await page.goto(SITE);
+    await page.click("[data-mode=artists]");
+    const artists = new Set(songs.map(s => meta(s.text, "artist")));
+    await expect(page.locator(".arow")).toHaveCount(artists.size);
+    await expect(page.locator("#count")).toHaveText(`${artists.size} artists · ${songs.length} of ${songs.length} songs`);
+    await expect(page.locator(".sub")).toHaveCount(0);           // all closed to start
+
+    // expand one artist: its songs appear right below, A→Z
+    const sum41 = songs.filter(s => meta(s.text, "artist") === "Sum 41").map(title).sort(collator.compare);
+    const row = page.locator(".arow", { hasText: "Sum 41" });
+    await row.click();
+    await expect(row).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator(".sub .t")).toHaveText(sum41);
+    await expect(page).toHaveURL(SITE);                          // still on the list
+
+    // sort artists by number of songs (most first)
+    await page.click("[data-sort=count]");
+    const most = Math.max(...[...artists].map(a => songs.filter(s => meta(s.text, "artist") === a).length));
+    await expect(page.locator(".arow .n").first()).toHaveText(String(most));
+
+    // open a song and come back: still in artists view, still expanded
+    await page.locator(".sub a").first().click();
+    await expect(page.locator("h1")).toContainText("Sum 41");
+    await page.goBack();
+    await expect(page.locator("[data-mode=artists]")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".arow", { hasText: "Sum 41" })).toHaveAttribute("aria-expanded", "true");
+
+    // searching opens every matching artist
+    await page.fill("#q", "lights will guide you home");
+    await expect(page.locator(".arow")).toHaveCount(1);
+    await expect(page.locator(".sub .t")).toHaveText(["Fix You"]);
+
+    // collapse again, and back to the songs view
+    await page.fill("#q", "");
+    await page.locator(".arow", { hasText: "Sum 41" }).click();
+    await expect(page.locator(".sub")).toHaveCount(0);
+    await page.click("[data-mode=songs]");
+    await expect(page.locator(".songs li")).toHaveCount(songs.length);
+  });
+
   test("Request links open the GitHub issue form", async ({ page }) => {
     await page.goto(SITE);
     await expect(page.locator('a[title="Request a song"]')).toHaveAttribute("href", /issues\/new\?template=song-request\.yml/);
