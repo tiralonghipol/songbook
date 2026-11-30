@@ -1,0 +1,48 @@
+name: 🎵 Song request
+description: Ask for a song to be added to the songbook
+title: "Song request: "
+labels: ["song-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the request! Once it's approved, a bot prepares the chord sheet as a pull request, and the owner reviews it before it goes live.
+  - type: input
+    id: song
+    attributes:
+      label: Song title
+      placeholder: Wonderwall
+    validations:
+      required: true
+  - type: input
+    id: artist
+    attributes:
+      label: Artist
+      placeholder: Oasis
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - engelsk
+        - norsk
+    validations:
+      required: true
+  - type: textarea
+    id: lyrics
+    attributes:
+      label: Lyrics
+      description: Paste the lyrics if you have them. Without lyrics, the bot adds the chords for each section and leaves the lyrics to fill in.
+      render: text
+  - type: input
+    id: link
+    attributes:
+      label: Link (optional)
+      description: A chord sheet, or the version you play along to (YouTube, Spotify…)
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (optional)
+      description: Key, capo, a simpler version, anything else
