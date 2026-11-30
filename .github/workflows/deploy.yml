@@ -1,12 +1,19 @@
-# Builds (song check + index) on every push and pull request; deploys to GitHub Pages from main only.
+# Builds (song check + index) once per pull request and on every push to main; deploys to GitHub Pages
+# from main only. Branch pushes without a pull request aren't built (they'd duplicate the PR build).
 # One-time setup: repo Settings → Pages → Source: "GitHub Actions" (not "Deploy from a branch",
 # which would publish the raw sources without the generated songs/index.json).
 name: Build & deploy
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
+# A newer commit on the same pull request replaces a build that's still running.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
