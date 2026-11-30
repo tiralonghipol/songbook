@@ -1,33 +1,54 @@
-name: Update song index
+# Builds (song check + index) on every push and pull request; deploys to GitHub Pages from main only.
+# One-time setup: repo Settings → Pages → Source: "GitHub Actions" (not "Deploy from a branch",
+# which would publish the raw sources without the generated songs/index.json).
+name: Build & deploy
 
-# GitHub Pages publishes straight from the main branch, and main only changes
-# through pull requests. This workflow regenerates songs/index.json on the
-# pull request's branch, so the index is already correct when it's merged.
 on:
+  push:
   pull_request:
-    branches: [main]
-    paths: ["songs/**", "build-index.mjs"]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  index:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref_name }}
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
+
+      # Fails the build if a song file is missing {title:} or has unbalanced sections.
       - run: node build-index.mjs
-      - name: Commit index to the PR branch if it changed
+
+      - name: Assemble site
         run: |
-          if git diff --quiet -- songs/index.json; then echo "Index up to date"; exit 0; fi
-          git config user.name "songbook-bot"
-          git config user.email "songbook-bot@users.noreply.github.com"
-          git add songs/index.json
-          git commit -m "Update song index"
-          git push
+          mkdir -p _site/songs
+          cp index.html _site/
+          cp songs/*.cho songs/index.json _site/songs/
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # Never cancel a deploy halfway; a newer push queues behind it.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
