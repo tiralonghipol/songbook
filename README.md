@@ -51,7 +51,8 @@ ChordPro file, checks it with `build-index.mjs` and opens a pull request that cl
 
 - The request bot checks the title and artist spelling on the web and uses the official spelling. If the artist
   is already in the songbook under another spelling, it fixes those songs in the same pull request. If the song
-  is already in the songbook, even under a slightly different title, it says so and stops.
+  is already in the songbook or an open pull request already adds it, even under a slightly different title, it
+  labels the issue `duplicate`, comments where the song is, leaves the issue open and opens no pull request.
 - The lyrics bots fix plain typos in pasted lyrics (misspellings, doubled words, missing apostrophes) but never
   slang, dialect or ad-libs, and they list every correction.
 - The build fails if one artist is spelled two ways ("Sum 41" / "Sum41") or the same song is in the songbook twice.

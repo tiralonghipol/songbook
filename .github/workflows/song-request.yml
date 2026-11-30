@@ -68,10 +68,11 @@ jobs:
                (`grep -h "^{artist:" songs/*.cho | sort -u` and the titles): if the artist is already in
                the songbook under a different spelling, use the official spelling everywhere, fixing the
                {artist:} line of those existing songs in the same pull request. If the song itself is
-               already in the songbook, even under a slightly different title or spelling, comment on the
-               issue with the existing song's name and stop. Also check open pull requests
-               (`gh pr list --state open --search "<title>"`): if one already adds this song, comment on
-               the issue with its link and stop.
+               already in the songbook, even under a slightly different title or spelling, it's a DUPLICATE.
+               Also check open pull requests (`gh pr list --state open --search "<title>"`): if one already
+               adds this song, it's a DUPLICATE too. For a duplicate: don't create a branch or pull request,
+               add the label with `gh issue edit ${{ github.event.issue.number }} --add-label duplicate`, comment on the issue with the existing
+               song's name (or the open pull request's link), leave the issue open, and stop.
             3. Lyrics: use ONLY the lyrics pasted in the issue. Never copy lyrics from the web or
                write them from memory. Do fix plain typos in them (misspelled words, words doubled by
                copy-paste, missing apostrophes) without changing slang, dialect or ad-libs, and list
@@ -93,8 +94,7 @@ jobs:
                for any other section. If the repeat adds lines at the end, write the reference, then only
                the new lines in a section labelled "<Label> (continued)". If a repeat changes the words,
                write it out in full. `node build-index.mjs` rejects word-for-word repeats.
-               If the file already exists, stop and comment on the issue that the song is already in
-               the songbook.
+               If the file already exists, treat it as a DUPLICATE (see step 2b) and stop.
             5. Run `node build-index.mjs` to check the file, fix any reported problems, then run
                `rm songs/index.json` (it's generated, so never commit it).
             6. Run `git checkout -b song/issue-${{ github.event.issue.number }}`, commit the new song file
