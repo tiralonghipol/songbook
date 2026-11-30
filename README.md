@@ -103,10 +103,10 @@ is updated whenever the pull request changes (e.g. after `/lyrics`). Any branch 
 - **key ± / capo ±:** key transposes the song. Capo keeps the sounding key and shows the shapes to play
   instead. Spellings follow the key (Bb, not A#). Each song remembers its key and capo per device.
 - **Reading:** text size A−/A+, dark/light theme, and two columns on wide screens. Autoscroll keeps the screen awake
-- **Chords / lyrics only / full lyrics:** the ♫ button in a song's header cycles three views: chords and lyrics;
-  lyrics only (no chords, chord-only parts, tabs or key/capo controls); and full lyrics, which is lyrics only with every
-  repeat written out where it's sung ("Chorus x2" twice), so the whole song reads in one flow. Each song remembers
-  its view on the device.
+- **Four views:** the ♫ button in a song's header cycles: chords + lyrics (repeats as ↻ links) → full chords + lyrics
+  (every repeat written out where it's sung, "Chorus x2" twice) → lyrics only (no chords, chord-only parts, tabs or
+  key/capo controls) → full lyrics. The choice applies to every song and is remembered on the device, so it stays
+  as you go back to the list and open other songs.
 - **Works offline:** after one visit, the app and every song are saved on the device ([sw.js](sw.js)), so it works
   without signal; the list then says "offline, showing saved songs". When online it always loads the latest songs.
   With **Add to Home Screen** it opens full screen like an app ([manifest.webmanifest](manifest.webmanifest)).
