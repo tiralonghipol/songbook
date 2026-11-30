@@ -7,7 +7,7 @@ My guitar songbook: chords and lyrics, built for reading on a phone.
 1. Create a new repository on GitHub, for example `songbook`.
 2. Upload everything in this folder, including the hidden `.github` folder. (On a computer: drag the files into
    the repo page, or use `git push`.)
-3. In the repo, go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
+3. In the repo, go to **Settings → Pages** and set it to deploy from the `main` branch, `/ (root)` folder.
 4. Wait about a minute (watch the **Actions** tab). The site goes live at
    `https://<your-username>.github.io/songbook/`.
 5. On your phone, open that address and choose **Add to Home Screen**. Now it opens like an app.
