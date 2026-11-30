@@ -101,32 +101,17 @@
   .grp span { font-size: 12px; color: var(--muted); padding: 0 2px; min-width: 44px; text-align: center; }
   .grp span b { color: var(--text); font-size: 14px; display: block; line-height: 1; }
 
-  /* editor */
-  .editor { display: grid; gap: 12px; }
-  textarea { width: 100%; min-height: 45vh; padding: 12px; border-radius: 12px; border: 1px solid var(--line);
-    background: var(--surface); font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical; outline: none; }
-  textarea:focus { border-color: var(--accent); }
-  .preview { border: 1px dashed var(--line); border-radius: 12px; padding: 12px; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .btn { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
-  .btn.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
-  .hint { color: var(--muted); font-size: 13px; }
-  .hint code { background: var(--surface); padding: 1px 5px; border-radius: 4px; }
   /* wide screens (tablet / phone in landscape): two columns so more of the song fits on one screen */
   @media (min-width: 760px) {
     main.song-view { max-width: 1200px; }
     main.song-view .sheet { columns: 2; column-gap: 48px; column-rule: 1px solid var(--line); }
     .sheet .section, .sheet .ln { break-inside: avoid; }
   }
-  .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--text); color: var(--bg);
-    padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 50; opacity: 0; transition: opacity .2s; pointer-events: none; }
-  .toast.show { opacity: 1; }
 </style>
 </head>
 <body>
 <header id="hdr"></header>
 <main id="app"></main>
-<div class="toast" id="toast"></div>
 
 <script>
 /* ============ CONFIG ============
@@ -147,13 +132,14 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem("sb:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem("sb:" + k, JSON.stringify(v)); } catch {} },
 };
-let SONGS = [];           // {file, text, meta, draft?}
+let SONGS = [];           // {file, text, added, meta}
 let activeTag = null, query = "";
 // List sorting: by "title" | "artist" | "lang" | "added", dir 1 = ascending, -1 = descending
 let sort = store.get("sort", { by: "title", dir: 1 });
 let scrollTimer = null, wakeLock = null, loadError = false;
 
-try { localStorage.removeItem("sb:newDraft"); } catch {}   // from the old "+" new-song page
+// Songs are only changed through GitHub now: drop drafts left by the old in-app editor
+try { localStorage.removeItem("sb:newDraft"); localStorage.removeItem("sb:drafts"); } catch {}
 if (store.get("theme", "dark") === "light") document.documentElement.classList.add("light");
 document.documentElement.style.setProperty("--lyric-size", store.get("size", 18) + "px");
 
@@ -296,27 +282,19 @@ async function loadSongs() {
     const r = await fetch(`${CONFIG.songsDir}/index.json?v=${Date.now()}`, { cache: "no-store" });
     if (r.ok) list = await r.json(); else loadError = true;
   } catch { loadError = true; }
-  const drafts = store.get("drafts", {});
-  const byFile = new Map(list.map(s => [s.file, s]));
-  let dropped = false;
-  for (const [file, val] of Object.entries(drafts)) {
-    const text = typeof val === "string" ? val : val.text;
-    const live = byFile.get(file);
-    // A draft sent to GitHub gives way to the published file once it's live (even if the pull request
-    // changed it, e.g. the /lyrics bot). An identical draft isn't needed either.
-    if (live && (val.pending || live.text.trim() === text.trim())) { delete drafts[file]; dropped = true; continue; }
-    byFile.set(file, { file, text, draft: true });
-  }
-  if (dropped) store.set("drafts", drafts);
-  SONGS = [...byFile.values()].map(s => ({ ...s, meta: parseMeta(s.text) }))
+  SONGS = list.map(s => ({ ...s, meta: parseMeta(s.text) }))
     .map(s => ({ ...s, meta: { ...s.meta, title: s.meta.title || s.file.replace(/\.\w+$/, "") } }))
     .sort((a, b) => a.meta.title.localeCompare(b.meta.title));
 }
 
 /* ============ VIEWS ============ */
 const $hdr = document.getElementById("hdr"), $app = document.getElementById("app");
-function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); }
+function changeUrl(song) {
+  if (!CONFIG.owner || !CONFIG.repo) return "";
+  const name = song.meta.artist ? `${song.meta.title} - ${song.meta.artist}` : song.meta.title;
+  const q = new URLSearchParams({ template: "song-change.yml", title: "Change: " + name, song: name, file: song.file });
+  return `https://github.com/${CONFIG.owner}/${CONFIG.repo}/issues/new?${q}`;
+}
 function requestUrl(song) {
   if (!CONFIG.owner || !CONFIG.repo) return "";
   const q = new URLSearchParams({ template: "song-request.yml", title: "Song request: " + (song || "") });
@@ -372,7 +350,7 @@ function viewList() {
     document.getElementById("cols").innerHTML = COLS.map(([k, name]) =>
       `<button data-sort="${k}" class="${sort.by === k ? "on" : ""}">${name}${sort.by === k ? (sort.dir > 0 ? " ▲" : " ▼") : ""}</button>`).join("");
     document.getElementById("list").innerHTML = hits.map(s => `
-      <li><a href="#/song/${encodeURIComponent(s.file)}"><span class="t">${esc(s.meta.title)}${s.draft ? ` <span class="badge">draft</span>` : ""}</span>
+      <li><a href="#/song/${encodeURIComponent(s.file)}"><span class="t">${esc(s.meta.title)}</span>
       <span class="a">${esc(s.meta.artist)}</span>
       <span class="l">${esc(langCode(s))}</span>
       <span class="d">${esc(shortDate(s.added))}</span></a></li>`).join("")
@@ -401,7 +379,7 @@ function viewSong(file, given) {
 
   $hdr.innerHTML = `<a class="icon-btn" href="#/" title="Back">‹</a><h1>${esc(song.meta.title)}${
     song.meta.artist ? `<span class="by"> - ${esc(song.meta.artist)}</span>` : ""}</h1>
-    ${song.preview ? "" : `<a class="icon-btn" href="#/edit/${encodeURIComponent(file)}" title="Edit">✎</a>`}${themeBtn()}`;
+    ${song.preview || !changeUrl(song) ? "" : `<a class="icon-btn" href="${esc(changeUrl(song))}" target="_blank" rel="noopener" title="Request a change">✎</a>`}${themeBtn()}`;
   bindTheme();
 
   // Written chords = shapes played at the file's {capo}. "key ±" changes the sounding key;
@@ -415,7 +393,6 @@ function viewSong(file, given) {
       <div class="meta">${[
         soundKey && `Key <b>${esc(soundKey)}</b>`,
         capo && `Capo ${capo}${shapeKey ? ` (play <b>${esc(shapeKey)}</b> shapes)` : ""}`,
-        song.draft && `<span class="badge">draft — only on this device</span>`,
         song.preview && `<span class="badge">preview of ${esc(song.preview)} — not in the songbook yet</span>`,
       ].filter(Boolean).join(" · ")}</div>
       <div class="sheet">${renderSheet(song.text, shift, song.meta.key)}</div>`;
@@ -481,65 +458,6 @@ function stopScroll() {
   wakeLock?.release().catch(() => {}); wakeLock = null;
 }
 
-function viewEdit(file) {
-  stopScroll();
-  $app.classList.remove("song-view");
-  document.querySelector(".toolbar")?.remove();
-  // Editing an existing song (new songs come in through 🎵 Request)
-  const existing = SONGS.find(s => s.file === file);
-  if (!existing) { location.hash = "#/"; return; }
-  let text = existing.text;
-
-  $hdr.innerHTML = `<a class="icon-btn" href="#/song/${encodeURIComponent(file)}">‹</a>
-    <h1>Edit</h1>${themeBtn()}`;
-  bindTheme();
-  const repoOk = CONFIG.owner && CONFIG.repo;
-  $app.innerHTML = `
-    <div class="editor">
-      <textarea id="src" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(text)}</textarea>
-      <div class="row">
-        <button class="btn primary" id="publish">${repoOk ? "Save to GitHub" : "Copy text"}</button>
-        <button class="btn" id="draft">Save draft on phone</button>
-        ${existing?.draft ? `<button class="btn" id="discard">Delete draft</button>` : ""}
-      </div>
-      <div class="hint">Put chords in <code>[brackets]</code> right before the syllable. Sections: <code>{soc}</code>…<code>{eoc}</code> for chorus,
-        <code>{sov: Verse 2}</code>…<code>{eov}</code>. Notes: <code>{c: Repeat x2}</code>. Tags: <code>{tags: english}</code> or <code>{tags: norsk}</code>.
-        ${repoOk ? `“Save to GitHub” opens GitHub with your song filled in. Choose <b>create a new branch and start a pull request</b>, then merge it — the song appears here about a minute later.` : `Not on GitHub Pages, so publishing is off — copy the text into a <code>.cho</code> file in your repo's <code>songs/</code> folder.`}</div>
-      <div class="hint">Preview</div>
-      <div class="preview sheet" id="pv"></div>
-    </div>`;
-  const $src = document.getElementById("src"), $pv = document.getElementById("pv");
-  const update = () => { text = $src.value; const m = parseMeta(text); $pv.innerHTML = renderSheet(text, 0, m.key); };
-  $src.oninput = update; update();
-
-  const fileName = () => existing.file;
-
-  document.getElementById("draft").onclick = async () => {
-    const f = fileName(); const d = store.get("drafts", {}); d[f] = { text }; store.set("drafts", d);
-    await loadSongs(); toast("Draft saved on this device"); location.hash = "#/song/" + encodeURIComponent(f);
-  };
-  document.getElementById("discard")?.addEventListener("click", async () => {
-    const d = store.get("drafts", {}); delete d[file]; store.set("drafts", d); await loadSongs(); location.hash = "#/";
-  });
-  // No await before window.open: iOS Safari blocks pop-ups that don't open straight from the tap.
-  document.getElementById("publish").onclick = () => {
-    navigator.clipboard?.writeText(text).catch(() => {});
-    if (!repoOk) { toast("Copied to clipboard"); return; }
-    const f = fileName();
-    const base = `https://github.com/${CONFIG.owner}/${CONFIG.repo}`;
-    const publishedExists = existing && !existing.draft;
-    if (publishedExists) {
-      toast("Copied — paste it into the GitHub editor");
-      window.open(`${base}/edit/${CONFIG.branch}/${CONFIG.songsDir}/${encodeURIComponent(f)}`, "_blank");
-    } else {
-      const url = `${base}/new/${CONFIG.branch}/${CONFIG.songsDir}?filename=${encodeURIComponent(f)}&value=${encodeURIComponent(text)}`;
-      window.open(url, "_blank");
-      const d = store.get("drafts", {}); d[f] = { text, pending: true }; store.set("drafts", d);
-      toast("Opened GitHub — propose the change as a pull request");
-    }
-  };
-}
-
 /* ============ PULL REQUEST PREVIEW ============ */
 // #/preview/<branch or commit>/<file.cho> shows a song straight from GitHub, e.g. from a song
 // pull request, before it's merged. The repo is public, so the file is read from
@@ -579,7 +497,7 @@ function route() {
   if (!h.startsWith("/song/")) document.querySelector(".toolbar")?.remove();
   if (h.startsWith("/song/")) viewSong(h.slice(6));
   else if (h.startsWith("/preview/")) viewPreview(h.slice(9));
-  else if (h.startsWith("/edit/")) viewEdit(h.slice(6));
+  else if (h.startsWith("/edit/")) location.hash = "#/song/" + encodeURIComponent(h.slice(6));   // old links
   else viewList();
 }
 window.addEventListener("hashchange", route);

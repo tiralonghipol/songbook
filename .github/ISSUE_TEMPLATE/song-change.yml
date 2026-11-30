@@ -1,0 +1,39 @@
+name: ✏️ Change a song
+description: Ask for a change to a song that's already in the songbook (chords, key, capo, lyrics, sections…)
+title: "Change: "
+labels: ["song-change"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the change. A bot makes it in a pull request, and the owner reviews it before it goes live.
+        Requests from anyone other than the owner start once the owner adds the `approved` label.
+  - type: input
+    id: song
+    attributes:
+      label: Song
+      description: Filled in when you tap ✎ on a song
+      placeholder: Fix You - Coldplay
+    validations:
+      required: true
+  - type: input
+    id: file
+    attributes:
+      label: File
+      description: Filled in when you tap ✎ (leave it as it is)
+      placeholder: fix-you.cho
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change?
+      description: |
+        Be specific, e.g. "Verse 2, line 1: the chord on 'home' should be G", "add capo 2",
+        "the bridge comes after the second chorus", "tag it norsk".
+    validations:
+      required: true
+  - type: textarea
+    id: lyrics
+    attributes:
+      label: Corrected lyrics (optional)
+      description: If words should change, paste the corrected lines here. The bot only uses lyrics given here.
+      render: text
