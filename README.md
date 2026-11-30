@@ -47,6 +47,15 @@ ChordPro file, checks it with `build-index.mjs` and opens a pull request that cl
   either `CLAUDE_CODE_OAUTH_TOKEN` (run `claude setup-token` with a Claude Pro/Max account) or `ANTHROPIC_API_KEY`.
   Then create the labels `song-request`, `approved` and `add-lyrics`.
 
+### Reviewing a song pull request
+
+Every pull request that adds or changes a song gets a **🎸 Preview** comment from
+[song-preview.yml](.github/workflows/song-preview.yml), with a link per song. The link opens the song from the pull
+request's latest commit in the normal song view (key, capo, autoscroll, chorus links), marked "preview". Nothing is
+deployed and no branch has to be checked out: the page reads the file from `raw.githubusercontent.com`. The comment
+is updated whenever the pull request changes (e.g. after `/lyrics`). Any branch or commit works the same way:
+`https://tiralonghipol.github.io/songbook/#/preview/<branch-or-commit>/<file>.cho`.
+
 ## How it works
 
 - **Songs:** one plain-text [ChordPro](https://www.chordpro.org/) file per song in `songs/`. They also open in other
