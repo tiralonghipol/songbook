@@ -63,9 +63,6 @@
   .empty { color: var(--muted); text-align: center; padding: 40px 0; line-height: 2.4; }
   .empty .req { color: var(--accent); font-weight: 600; border: 1px solid var(--accent); border-radius: 10px; padding: 8px 14px; }
   .icon-btn .lbl { font-size: 14px; }
-  .fab { position: fixed; right: 18px; bottom: max(18px, env(safe-area-inset-bottom)); width: 56px; height: 56px;
-    border-radius: 18px; background: var(--accent); color: #111; border: 0; font-size: 28px;
-    box-shadow: 0 6px 20px #0006; cursor: pointer; }
 
   /* song view */
   .meta { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
@@ -155,6 +152,7 @@ let activeTag = null, query = "";
 let sort = store.get("sort", { by: "title", dir: 1 });
 let scrollTimer = null, wakeLock = null, loadError = false;
 
+try { localStorage.removeItem("sb:newDraft"); } catch {}   // from the old "+" new-song page
 if (store.get("theme", "dark") === "light") document.documentElement.classList.add("light");
 document.documentElement.style.setProperty("--lyric-size", store.get("size", 18) + "px");
 
@@ -318,7 +316,6 @@ async function loadSongs() {
 const $hdr = document.getElementById("hdr"), $app = document.getElementById("app");
 function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); }
-function slug(s) { return s.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "o").replace(/å/g, "a").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "song"; }
 function requestUrl(song) {
   if (!CONFIG.owner || !CONFIG.repo) return "";
   const q = new URLSearchParams({ template: "song-request.yml", title: "Song request: " + (song || "") });
@@ -364,8 +361,7 @@ function viewList() {
     <input class="search" id="q" type="search" placeholder="Search title, artist, lyrics…" value="${esc(query)}" autocomplete="off">
     ${tags.length ? `<div class="tags">${tags.map(t => `<button class="tag ${t === activeTag ? "on" : ""}" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}
     <div class="cols" id="cols"></div>
-    <ul class="songs" id="list"></ul><div class="count" id="count"></div>
-    <button class="fab" id="new" title="New song">+</button>`;
+    <ul class="songs" id="list"></ul><div class="count" id="count"></div>`;
   const COLS = [["title", "Song"], ["artist", "Artist"], ["lang", "Lang"], ["added", "Added"]];
   const draw = () => {
     const q = query.toLowerCase().trim();
@@ -379,7 +375,7 @@ function viewList() {
       <span class="a">${esc(s.meta.artist)}</span>
       <span class="l">${esc(langCode(s))}</span>
       <span class="d">${esc(shortDate(s.added))}</span></a></li>`).join("")
-      || `<li class="empty">${SONGS.length ? "No matches" : loadError ? "Couldn't load the songs — check your connection and reload" : "No songs yet — tap + to add one"}${
+      || `<li class="empty">${SONGS.length ? "No matches" : loadError ? "Couldn't load the songs — check your connection and reload" : "No songs yet"}${
            q && requestUrl(query.trim()) ? `<br><a class="req" href="${esc(requestUrl(query.trim()))}" target="_blank" rel="noopener">🎵 Request “${esc(query.trim())}”</a>` : ""}</li>`;
     document.getElementById("count").textContent = SONGS.length ? `${hits.length} of ${SONGS.length} songs` : "";
   };
@@ -392,7 +388,6 @@ function viewList() {
     store.set("sort", sort); draw();
   };
   $app.querySelectorAll(".tag").forEach(b => b.onclick = () => { activeTag = activeTag === b.dataset.t ? null : b.dataset.t; viewList(); });
-  document.getElementById("new").onclick = () => location.hash = "#/new";
 }
 
 function viewSong(file, given) {
@@ -481,31 +476,17 @@ function stopScroll() {
   wakeLock?.release().catch(() => {}); wakeLock = null;
 }
 
-const TEMPLATE = `{title: New Song}
-{artist: }
-{key: G}
-{capo: 0}
-{tags: english}
-
-{start_of_verse: Verse 1}
-[G]Lyrics go here with [C]chords in [G]brackets
-[D]right before the syllable they [G]land on
-{end_of_verse}
-
-{start_of_chorus}
-[C]This is the [G]chorus
-{end_of_chorus}
-`;
-
 function viewEdit(file) {
   stopScroll();
   $app.classList.remove("song-view");
   document.querySelector(".toolbar")?.remove();
-  const existing = file ? SONGS.find(s => s.file === file) : null;
-  let text = existing ? existing.text : (store.get("newDraft", "") || TEMPLATE);
+  // Editing an existing song (new songs come in through 🎵 Request)
+  const existing = SONGS.find(s => s.file === file);
+  if (!existing) { location.hash = "#/"; return; }
+  let text = existing.text;
 
-  $hdr.innerHTML = `<a class="icon-btn" href="${existing ? "#/song/" + encodeURIComponent(file) : "#/"}">‹</a>
-    <h1>${existing ? "Edit" : "New song"}</h1>${themeBtn()}`;
+  $hdr.innerHTML = `<a class="icon-btn" href="#/song/${encodeURIComponent(file)}">‹</a>
+    <h1>Edit</h1>${themeBtn()}`;
   bindTheme();
   const repoOk = CONFIG.owner && CONFIG.repo;
   $app.innerHTML = `
@@ -523,15 +504,14 @@ function viewEdit(file) {
       <div class="preview sheet" id="pv"></div>
     </div>`;
   const $src = document.getElementById("src"), $pv = document.getElementById("pv");
-  const update = () => { text = $src.value; const m = parseMeta(text); $pv.innerHTML = renderSheet(text, 0, m.key);
-    if (!existing) store.set("newDraft", text); };
+  const update = () => { text = $src.value; const m = parseMeta(text); $pv.innerHTML = renderSheet(text, 0, m.key); };
   $src.oninput = update; update();
 
-  const fileName = () => existing ? existing.file : slug(parseMeta(text).title) + ".cho";
+  const fileName = () => existing.file;
 
   document.getElementById("draft").onclick = async () => {
     const f = fileName(); const d = store.get("drafts", {}); d[f] = { text }; store.set("drafts", d);
-    store.set("newDraft", ""); await loadSongs(); toast("Draft saved on this device"); location.hash = "#/song/" + encodeURIComponent(f);
+    await loadSongs(); toast("Draft saved on this device"); location.hash = "#/song/" + encodeURIComponent(f);
   };
   document.getElementById("discard")?.addEventListener("click", async () => {
     const d = store.get("drafts", {}); delete d[file]; store.set("drafts", d); await loadSongs(); location.hash = "#/";
@@ -549,7 +529,7 @@ function viewEdit(file) {
     } else {
       const url = `${base}/new/${CONFIG.branch}/${CONFIG.songsDir}?filename=${encodeURIComponent(f)}&value=${encodeURIComponent(text)}`;
       window.open(url, "_blank");
-      const d = store.get("drafts", {}); d[f] = { text, pending: true }; store.set("drafts", d); store.set("newDraft", "");
+      const d = store.get("drafts", {}); d[f] = { text, pending: true }; store.set("drafts", d);
       toast("Opened GitHub — propose the change as a pull request");
     }
   };
@@ -595,7 +575,6 @@ function route() {
   if (h.startsWith("/song/")) viewSong(h.slice(6));
   else if (h.startsWith("/preview/")) viewPreview(h.slice(9));
   else if (h.startsWith("/edit/")) viewEdit(h.slice(6));
-  else if (h === "/new") viewEdit(null);
   else viewList();
 }
 window.addEventListener("hashchange", route);
