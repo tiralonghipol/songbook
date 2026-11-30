@@ -48,19 +48,10 @@ Ooh, I didn't [Am]wanna leave you, baby, I didn't [Dm]wanna fight
 [E7]Started to cry but then remembered I
 {end_of_verse}
 
-{start_of_chorus: Chorus}
-I can [Am]buy myself [Dm]flowers
-[G]Write my name in [C]the [C/B]sand
-Talk [Am]to myself for [Dm]hours
-[G]Say things you [C]don't [C/B]understand
-[Am]I can take [Dm]myself dancing, yeah
-And [G]I can hold my [C]own [C/B]hand
-[F]Yeah, I can love [E7]me better than you [Am]can
-{end_of_chorus}
+{chorus}
 
-{start_of_chorus: Post-Chorus}
-[Dm]Can love me better, I can love me better, baby
-Can [G]love me better, I [C]can love me [C/B]better, baby
+{chorus: Post-Chorus}
+{start_of_chorus: Post-Chorus (continued)}
 [Am]Can love me better, I [Dm]can love me better, baby
 Can [G]love me [C]better, I
 {end_of_chorus}
@@ -72,21 +63,10 @@ I didn't [Dm]wanna fight
 [E7]Started to cry but then remembered I
 {end_of_verse}
 
-{start_of_chorus: Chorus}
-[Am]I can buy [Dm]myself flowers (Uh-uh)
-[G]Write my name in [C]the [C/B]sand
-[Am]Talk to myself [Dm]for hours (Yeah-eah)
-[G]Say things you [C]don't [C/B]understand
-[Am]I can take [Dm]myself dancing (Yeah-eah)
-And [G]I can hold my [C]own [C/B]hand
-[F]Yeah, I can love [E7]me better than
+{chorus}
+{start_of_chorus: Chorus (continued)}
 [F]Yeah, I can love [E7]me better than you [Am]can
 {end_of_chorus}
 
-{start_of_verse: Outro}
-[Dm]Can love me better, I can love me better, baby
-Can [G]love me better, I [C]can love me better, [C/B]baby (Baby yeah)
-[Am]Can love me better, I [Dm]can love me better, baby
-[G]Can love me [C]better, [C/B]I
-[Am]
-{end_of_verse}
+{chorus: Post-Chorus}
+{chorus: Post-Chorus (continued)}

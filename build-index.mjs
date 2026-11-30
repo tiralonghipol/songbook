@@ -23,6 +23,25 @@ const songs = files.map(file => {
     else { if (open !== kind) errors.push(`${file}:${i + 1}: {end_of_${kind}} without a matching start`); open = null; }
   });
   if (open) errors.push(`${file}: {start_of_${open}} is never closed`);
+  // A section is written in full only once; a word-for-word repeat must be a reference instead
+  // ({chorus}, {chorus: Label} or {c: Label}), so readers can jump back to the highlighted original.
+  const seen = new Map();
+  let sec = null;
+  text.split(/\r?\n/).forEach((line, i) => {
+    const d = line.trim().match(/^\{\s*(start_of_|end_of_|so|eo)(\w+?)\s*(?::\s*(.*?))?\s*\}$/i);
+    if (d && /^(start_of_|so)$/i.test(d[1]) && !/^t(ab)?$/i.test(d[2])) { sec = { line: i + 1, label: d[3] || d[2], words: [] }; return; }
+    if (d) {
+      if (sec && sec.words.length) {
+        const key = sec.words.join("\n");
+        if (seen.has(key)) errors.push(`${file}:${sec.line}: "${sec.label}" repeats "${seen.get(key)}" word for word — use {chorus} or {c: ${seen.get(key)}} instead`);
+        else seen.set(key, sec.label);
+      }
+      sec = null; return;
+    }
+    if (!sec || /^\{/.test(line.trim())) return;
+    const w = line.replace(/\[[^\]]*\]/g, " ").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim();
+    if (w && !/^(x\d+\s*)+$/.test(w)) sec.words.push(w);
+  });
   // Bracket text must be a chord ("Am7", "E/G#", "N.C."); labels like [Chorus] belong in {c: …}
   text.split(/\r?\n/).forEach((line, i) => {
     for (const [, inner] of line.matchAll(/\[([^\]]*)\]/g))

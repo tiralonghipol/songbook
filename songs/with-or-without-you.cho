@@ -23,9 +23,8 @@ With or [Bm]without [G]you
 And I’m [A]waiting [Bm]for [G]you
 {end_of_verse}
 
-{start_of_chorus: Chorus}
-With or [D]without [A]you
-With or [Bm]without you [G]ahah
+{chorus}
+{start_of_chorus: Chorus (continued)}
 I can’t [D][A]live
 With or [Bm]without [G]you
 {end_of_chorus}
@@ -49,20 +48,10 @@ Nothing to [A]win and
 [Bm]Nothing left to [G]lose
 {end_of_verse}
 
-{start_of_bridge: Bridge}
-[D]And you [A]give yourself away
-[Bm]And you [G]give yourself away
-And you [D]give
-And you [A]give
-[Bm]And you [G]give yourself away
-{end_of_bridge}
+{c: Bridge}
 
-{start_of_chorus: Chorus}
-With or [D]without [A]you
-With or [Bm]without you [G]oh-oh
-I can’t [D][A]live
-With or [Bm]without [G]you
-{end_of_chorus}
+{chorus}
+{chorus: Chorus (continued)}
 
 {start_of_verse: Interlude}
 [D][A]Oh-oh-oh-oh
@@ -71,11 +60,9 @@ With or [Bm]without [G]you
 [Bm][G]Oh-oh-oh
 {end_of_verse}
 
-{start_of_chorus: Chorus}
-With or [D]without [A]you
-With or [Bm]without you [G]ahah
-I can’t [D][A]live
-With or [Bm]without [G]you
+{chorus}
+{chorus: Chorus (continued)}
+{start_of_chorus: Chorus (continued) (continued)}
 With or without [D]you
 {end_of_chorus}
 

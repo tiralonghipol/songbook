@@ -28,10 +28,7 @@ Og jeg [F]kan ikke [C]se meg til[Bb]bake
 [F]For utpå scenen gikk det [C]opp for meg at drømmen [Dm]var en om[Bb]vei
 {end_of_verse}
 
-{start_of_verse: Pre-Chorus}
-[Dm]Det føles som om jeg [Bb]dør hver gang jeg [F]prøver [C]
-[Dm]Det føles som om alt [Bb]før var da jeg [F]levde [C]
-{end_of_verse}
+{c: Pre-Chorus}
 
 {start_of_chorus: Refreng}
 Jeg [F]vandrer på solskinn
@@ -49,7 +46,8 @@ Jeg [C]flyr over havet
 Og jeg [Dm]kan ikke se meg til[Bb]bake
 {end_of_bridge}
 
-{start_of_chorus: Refreng}
+{chorus: Refreng}
+{start_of_chorus: Refreng (continued)}
 Jeg [F]vandrer på solskinn
 Jeg [C]flyr over havet
 Jeg [Dm]vandrer på solskinn

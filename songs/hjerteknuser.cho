@@ -34,10 +34,8 @@ Som då me [Em]sprang øve plan[G]tasjen eg [D]gjemte meg i [C]strå
 [Am]Du telte til hundre eg vett at du [C]såg
 {end_of_verse}
 
-{start_of_chorus: Refreng}
-[C]Lure på om du [Am]finst der ute [Em]nå
-Sende eg mine [D]tanker kjenner du de [C]då?
-[Am]Send meg eit hint så skal du [Em]få
+{chorus: Refreng}
+{start_of_chorus: Refreng (continued)}
 Eg [Em]vanner mine planter og [D]pleie det eg [C]sår
 [Am]Sekundene tikker, minuttene [Em]går
 Og [Bm/D]det går dager og det går [Am]år
@@ -51,15 +49,8 @@ Men eg venter på den [Em]dagen at [G]me e [D]ute og [C]går
 [Am]Du bøyer deg ner og eg står på [C]tå
 {end_of_verse}
 
-{start_of_chorus: Refreng}
-[C]Lure på om du [Am]finnes der ute [Em]nå
-Send eg mine [D]tanker kjenner du de [C]då
-[Am]Send meg eit hint så skal du [Em]få
-Eg [Em]vanner mine planter og [D]pleie det eg [C]sår
-[Am]Sekundene tikker, minuttene [Em]går
-Og [Bm/D]det går dager og det går [Am]år
-Og den som [C]lever får [G]sjå
-{end_of_chorus}
+{chorus: Refreng}
+{chorus: Refreng (continued)}
 
 {start_of_verse: Outro}
 [C]Du er min [Am]hjerteknuser, [Em]hjerte[D]knuser

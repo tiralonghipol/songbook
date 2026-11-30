@@ -93,6 +93,12 @@ jobs:
                - Put each chord in [brackets] right before the syllable where it changes, following the
                  song's real chord changes (you may research chord placement on the web — chords only).
                - Keep intros, instrumentals and solos as chord-only lines like `[G] [C] [D] x2`.
+               - Write each section in full only the FIRST time it appears. Where a section comes back
+                 (chorus, pre-chorus, refrain…), write only a reference line using the first one's label:
+                 `{chorus}` for the chorus (`{chorus: Refreng}` if it has another label), `{c: Pre-Chorus}`
+                 for any other section. If the repeat adds lines at the end, write the reference, then only
+                 the new lines in a section labelled "<Label> (continued)". If a repeat changes the words,
+                 write it out in full. `node build-index.mjs` rejects word-for-word repeats.
                - Remove the "Lyrics needed" comment.
             4. Run `node build-index.mjs`, fix any problems it reports, then `rm songs/index.json`.
             5. Commit only the song file with the message "Add lyrics to <title>" and run `git push`
@@ -182,6 +188,12 @@ jobs:
                - Put each chord in [brackets] right before the syllable where it changes, following the
                  song's real chord changes (you may research chord placement on the web — chords only).
                - Keep intros, instrumentals and solos as chord-only lines like `[G] [C] [D] x2`.
+               - Write each section in full only the FIRST time it appears. Where a section comes back
+                 (chorus, pre-chorus, refrain…), write only a reference line using the first one's label:
+                 `{chorus}` for the chorus (`{chorus: Refreng}` if it has another label), `{c: Pre-Chorus}`
+                 for any other section. If the repeat adds lines at the end, write the reference, then only
+                 the new lines in a section labelled "<Label> (continued)". If a repeat changes the words,
+                 write it out in full. `node build-index.mjs` rejects word-for-word repeats.
                - Remove the "Lyrics needed" note.
             7. Run `node build-index.mjs`, fix any problems it reports, then delete the generated
                songs/index.json with `rm songs/index.json`.

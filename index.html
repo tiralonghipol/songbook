@@ -72,6 +72,15 @@
   .chordrow i { color: var(--muted); font-style: normal; font-size: .8em; }
   .chordrow i:empty { display: none; }
   .section { margin: 0 0 1em; }
+  .ref { display: flex; align-items: baseline; gap: .6em; width: 100%; margin: 0 0 1em; padding: 6px 10px;
+    font: inherit; font-size: .85em; text-align: left; color: var(--text); cursor: pointer;
+    background: none; border: 1px dashed var(--line); border-left: 3px solid var(--muted); border-radius: 0 8px 8px 0; }
+  .ref.chorus { background: var(--chorus); border-color: var(--chord); border-left-style: solid; }
+  .ref b { color: var(--chord); white-space: nowrap; }
+  .ref .pv { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .ref .pv::after { content: " …"; }
+  .section.flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { 0%, 30% { box-shadow: 0 0 0 3px var(--chord); } 100% { box-shadow: 0 0 0 3px transparent; } }
   .section.chorus { background: var(--chorus); border-left: 3px solid var(--chord); padding: 6px 10px; border-radius: 0 8px 8px 0; }
   .label { font-size: .7em; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 2px; }
   .comment { color: var(--muted); font-style: italic; font-size: .85em; margin: .6em 0 .2em; }
@@ -188,13 +197,27 @@ function keyAfter(key, n) {
 
 function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
 
+renderSheet.n = 0;
 function renderSheet(text, shift, key) {
   const target = keyAfter(key, shift);
   const useFlats = target ? (FLAT_KEYS.has(target) || /^[A-G]b/.test(target)) : /\[[A-G]b/.test(text);
   let html = "", section = null, inTab = false;
+  // Sections written in full, so later repeats ({chorus}, {c: Pre-chorus}) can point back to them.
+  const secs = [], byLabel = {};
+  // "Chorus x2" → "chorus"; the loose form also drops notes in brackets ("Chorus (single strumming)")
+  const exact = l => l.toLowerCase().replace(/\bx\s*\d+\b|\d+x\b/g, "").replace(/\s+/g, " ").trim();
+  const loose = l => exact(l.replace(/\(.*?\)/g, ""));
+  const find = l => byLabel[exact(l)] || byLabel[loose(l)];
   const open = (type, label) => { close(); section = type;
-    html += `<div class="section ${type}">` + (label ? `<div class="label">${esc(label)}</div>` : ""); };
+    const sec = { id: `sec-${++renderSheet.n}`, type, label: label || (type === "chorus" ? "Chorus" : ""), preview: "" };
+    secs.push(sec);
+    if (sec.label) for (const k of [exact(sec.label), loose(sec.label)]) if (k && !byLabel[k]) byLabel[k] = sec;
+    html += `<div class="section ${type}" id="${sec.id}">` + (label ? `<div class="label">${esc(label)}</div>` : ""); };
   const close = () => { if (section) html += "</div>"; section = null; };
+  const ref = (target, text) => `<button type="button" class="ref ${target.type}" data-ref="${target.id}">` +
+    `<b>↻ ${esc(text)}</b>${target.preview ? `<span class="pv">${esc(target.preview)}</span>` : ""}</button>`;
+  const notePreview = line => { const s = secs[secs.length - 1];
+    if (section && s && !s.preview) { const t = line.replace(/\[[^\]]*\]/g, "").trim(); if (/[A-Za-zÀ-ÿ]/.test(t)) s.preview = t; } };
 
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.replace(/\s+$/, "");
@@ -207,12 +230,21 @@ function renderSheet(text, shift, key) {
       else if (name === "start_of_tab") { inTab = true; html += `<div class="tab">`; }
       else if (name === "end_of_tab") { inTab = false; html += `</div>`; }
       else if (name.startsWith("end_of_")) close();
-      else if (name === "comment") html += `<div class="comment">${esc(val)}</div>`;
-      else if (name === "chorus") html += `<div class="comment">Chorus</div>`;
+      else if (name === "chorus") {
+        // ChordPro "repeat the chorus": {chorus} or {chorus: Label}
+        const target = (val && find(val)) || secs.find(x => x.type === "chorus");
+        html += target ? ref(target, val || target.label) : `<div class="comment">${esc(val || "Chorus")}</div>`;
+      }
+      else if (name === "comment") {
+        // {c: Pre-chorus} / {c: Chorus x2} naming an earlier section becomes a link back to it
+        const target = val && find(val);
+        html += target ? ref(target, val) : `<div class="comment">${esc(val)}</div>`;
+      }
       continue;
     }
     if (inTab) { html += esc(raw) + "\n"; continue; }
     if (line.startsWith("#")) continue;
+    notePreview(line);
     if (!line.includes("[")) { html += `<p class="ln">${esc(line) || "&nbsp;"}</p>`; continue; }
 
     // Chord-only line (intro, instrumental, "| C | G | x2"): one compact row
@@ -341,6 +373,12 @@ function viewSong(file) {
       <div class="sheet">${renderSheet(song.text, shift, song.meta.key)}</div>`;
     document.getElementById("tv").innerHTML = `<b>${transpose > 0 ? "+" : ""}${transpose}</b>key`;
     document.getElementById("cv").innerHTML = `<b>${capo}</b>capo`;
+    $app.querySelectorAll(".ref").forEach(b => b.onclick = () => {
+      const el = document.getElementById(b.dataset.ref); if (!el) return;
+      stopScroll();
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+    });
     store.set("song:" + file, { transpose, capo });
   };
 
