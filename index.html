@@ -411,7 +411,7 @@ function viewEdit(file) {
       </div>
       <div class="hint">Put chords in <code>[brackets]</code> right before the syllable. Sections: <code>{soc}</code>…<code>{eoc}</code> for chorus,
         <code>{sov: Verse 2}</code>…<code>{eov}</code>. Notes: <code>{c: Repeat x2}</code>. Tags: <code>{tags: campfire, easy}</code>.
-        ${repoOk ? `“Save to GitHub” opens GitHub with your song filled in — just tap <b>Commit changes</b>. It appears here about a minute later.` : `Not on GitHub Pages, so publishing is off — copy the text into a <code>.cho</code> file in your repo's <code>songs/</code> folder.`}</div>
+        ${repoOk ? `“Save to GitHub” opens GitHub with your song filled in. Choose <b>create a new branch and start a pull request</b>, then merge it — the song appears here about a minute later.` : `Not on GitHub Pages, so publishing is off — copy the text into a <code>.cho</code> file in your repo's <code>songs/</code> folder.`}</div>
       <div class="hint">Preview</div>
       <div class="preview sheet" id="pv"></div>
     </div>`;
@@ -442,7 +442,7 @@ function viewEdit(file) {
       const url = `${base}/new/${CONFIG.branch}/${CONFIG.songsDir}?filename=${encodeURIComponent(f)}&value=${encodeURIComponent(text)}`;
       window.open(url, "_blank");
       const d = store.get("drafts", {}); d[f] = text; store.set("drafts", d); store.set("newDraft", "");
-      toast("Opened GitHub — tap Commit changes");
+      toast("Opened GitHub — propose the change as a pull request");
     }
   };
 }

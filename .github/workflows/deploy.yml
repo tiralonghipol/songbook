@@ -1,11 +1,12 @@
 name: Update song index
 
-# Pages publishes straight from the main branch. This workflow keeps
-# songs/index.json in sync whenever a song is added or edited.
+# GitHub Pages publishes straight from the main branch, and main only changes
+# through pull requests. This workflow regenerates songs/index.json on the
+# pull request's branch, so the index is already correct when it's merged.
 on:
-  push:
+  pull_request:
     branches: [main]
-    paths: ["songs/**.cho", "songs/**.chordpro", "songs/**.crd", "songs/**.pro", "build-index.mjs"]
+    paths: ["songs/**", "build-index.mjs"]
   workflow_dispatch:
 
 permissions:
@@ -16,11 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: node build-index.mjs
-      - name: Commit index if changed
+      - name: Commit index to the PR branch if it changed
         run: |
           if git diff --quiet -- songs/index.json; then echo "Index up to date"; exit 0; fi
           git config user.name "songbook-bot"
