@@ -92,4 +92,5 @@ jobs:
             6. Comment on the pull request with `gh pr comment ${{ github.event.issue.number }}`, a short summary of the
                sections, and anything you were unsure about (for example, where a chord change was a guess).
           claude_args: |
-            --allowedTools "Read,Write,Edit,Glob,Grep,WebSearch,WebFetch,Bash(git diff:*),Bash(git status:*),Bash(git add:*),Bash(git commit:*),Bash(git push),Bash(gh pr comment:*),Bash(node build-index.mjs),Bash(rm songs/index.json)"
+            --allowedTools "Read,Edit(songs/**),Glob,Grep,WebSearch,WebFetch,Bash(git diff:*),Bash(git status:*),Bash(git add songs/:*),Bash(git commit:*),Bash(git push),Bash(gh pr comment:*),Bash(node build-index.mjs),Bash(rm songs/index.json)"
+            --disallowedTools "Edit(.github/**)"

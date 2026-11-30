@@ -133,7 +133,7 @@ const store = {
 };
 let SONGS = [];           // {file, text, meta, draft?}
 let activeTag = null, query = "";
-let scrollTimer = null, wakeLock = null;
+let scrollTimer = null, wakeLock = null, loadError = false;
 
 if (store.get("theme", "dark") === "light") document.documentElement.classList.add("light");
 document.documentElement.style.setProperty("--lyric-size", store.get("size", 18) + "px");
@@ -168,8 +168,11 @@ function shiftNote(note, n, useFlats) {
   if (ix == null) return note;
   return (useFlats ? FLAT : SHARP)[((ix + n) % 12 + 12) % 12];
 }
+// A real chord ("Am7", "E/G#", "Bbsus4", "N.C.") vs other bracket text ("Chorus", "x2")
+const IS_CHORD = /^(N\.?C\.?|[A-G][#b]?(?:maj|min|sus|dim|aug|add|m|M|°|\+|\d|\(|\)|#|b|\/|[A-G])*\*?)$/;
+function isChord(t) { return IS_CHORD.test(t.trim()); }
 function transposeChord(chord, n, useFlats) {
-  if (!n) return chord;
+  if (!n || !isChord(chord)) return chord;
   return chord.replace(/(^|\/)([A-G][#b]?)/g, (_, pre, note) => pre + shiftNote(note, n, useFlats));
 }
 // Conventional key spellings (Bb not A#, F#m not Gbm, ...)
@@ -215,7 +218,7 @@ function renderSheet(text, shift, key) {
     // Chord-only line (intro, instrumental, "| C | G | x2"): one compact row
     if (!line.replace(/\[[^\]]*\]/g, "").replace(/\(?x\d+\)?|\d+x|[|:\-–\s]/gi, "").trim()) {
       const row = line.replace(/\[([^\]]*)\]|([^\[]+)/g, (_, c, t) =>
-        c != null ? `<b>${esc(transposeChord(c, shift, useFlats))}</b>` : `<i>${esc(t.trim())}</i>`);
+        c != null ? (isChord(c) ? `<b>${esc(transposeChord(c, shift, useFlats))}</b>` : `<i>${esc(c)}</i>`) : `<i>${esc(t.trim())}</i>`);
       html += `<div class="ln chordrow">${row}</div>`;
       continue;
     }
@@ -246,13 +249,23 @@ function renderSheet(text, shift, key) {
 /* ============ LOADING ============ */
 async function loadSongs() {
   let list = [];
+  loadError = false;
   try {
     const r = await fetch(`${CONFIG.songsDir}/index.json?v=${Date.now()}`, { cache: "no-store" });
-    if (r.ok) list = await r.json();
-  } catch {}
+    if (r.ok) list = await r.json(); else loadError = true;
+  } catch { loadError = true; }
   const drafts = store.get("drafts", {});
   const byFile = new Map(list.map(s => [s.file, s]));
-  for (const [file, text] of Object.entries(drafts)) byFile.set(file, { file, text, draft: true });
+  let dropped = false;
+  for (const [file, val] of Object.entries(drafts)) {
+    const text = typeof val === "string" ? val : val.text;
+    const live = byFile.get(file);
+    // A draft sent to GitHub gives way to the published file once it's live (even if the pull request
+    // changed it, e.g. the /lyrics bot). An identical draft isn't needed either.
+    if (live && (val.pending || live.text.trim() === text.trim())) { delete drafts[file]; dropped = true; continue; }
+    byFile.set(file, { file, text, draft: true });
+  }
+  if (dropped) store.set("drafts", drafts);
   SONGS = [...byFile.values()].map(s => ({ ...s, meta: parseMeta(s.text) }))
     .map(s => ({ ...s, meta: { ...s.meta, title: s.meta.title || s.file.replace(/\.\w+$/, "") } }))
     .sort((a, b) => a.meta.title.localeCompare(b.meta.title));
@@ -262,7 +275,7 @@ async function loadSongs() {
 const $hdr = document.getElementById("hdr"), $app = document.getElementById("app");
 function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); }
-function slug(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "song"; }
+function slug(s) { return s.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "o").replace(/å/g, "a").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "song"; }
 function requestUrl(song) {
   if (!CONFIG.owner || !CONFIG.repo) return "";
   const q = new URLSearchParams({ template: "song-request.yml", title: "Song request: " + (song || "") });
@@ -293,7 +306,7 @@ function viewList() {
       <li><a href="#/song/${encodeURIComponent(s.file)}"><span class="t">${esc(s.meta.title)}</span>
       <span class="a">${esc(s.meta.artist)}</span>${s.draft ? `<span class="badge">draft</span>` : ""}
       ${s.meta.key ? `<span class="k">${esc(s.meta.key)}</span>` : ""}</a></li>`).join("")
-      || `<li class="empty">${SONGS.length ? "No matches" : "No songs yet — tap + to add one"}${
+      || `<li class="empty">${SONGS.length ? "No matches" : loadError ? "Couldn't load the songs — check your connection and reload" : "No songs yet — tap + to add one"}${
            q && requestUrl(query.trim()) ? `<br><a class="req" href="${esc(requestUrl(query.trim()))}" target="_blank" rel="noopener">🎵 Request “${esc(query.trim())}”</a>` : ""}</li>`;
     document.getElementById("count").textContent = SONGS.length ? `${hits.length} of ${SONGS.length} songs` : "";
   };
@@ -386,7 +399,7 @@ const TEMPLATE = `{title: New Song}
 {artist: }
 {key: G}
 {capo: 0}
-{tags: }
+{tags: english}
 
 {start_of_verse: Verse 1}
 [G]Lyrics go here with [C]chords in [G]brackets
@@ -403,8 +416,6 @@ function viewEdit(file) {
   $app.classList.remove("song-view");
   document.querySelector(".toolbar")?.remove();
   const existing = file ? SONGS.find(s => s.file === file) : null;
-  const drafts = store.get("drafts", {});
-  const isNew = !existing || (existing.draft && !existing.published);
   let text = existing ? existing.text : (store.get("newDraft", "") || TEMPLATE);
 
   $hdr.innerHTML = `<a class="icon-btn" href="${existing ? "#/song/" + encodeURIComponent(file) : "#/"}">‹</a>
@@ -420,7 +431,7 @@ function viewEdit(file) {
         ${existing?.draft ? `<button class="btn" id="discard">Delete draft</button>` : ""}
       </div>
       <div class="hint">Put chords in <code>[brackets]</code> right before the syllable. Sections: <code>{soc}</code>…<code>{eoc}</code> for chorus,
-        <code>{sov: Verse 2}</code>…<code>{eov}</code>. Notes: <code>{c: Repeat x2}</code>. Tags: <code>{tags: campfire, easy}</code>.
+        <code>{sov: Verse 2}</code>…<code>{eov}</code>. Notes: <code>{c: Repeat x2}</code>. Tags: <code>{tags: english}</code> or <code>{tags: norsk}</code>.
         ${repoOk ? `“Save to GitHub” opens GitHub with your song filled in. Choose <b>create a new branch and start a pull request</b>, then merge it — the song appears here about a minute later.` : `Not on GitHub Pages, so publishing is off — copy the text into a <code>.cho</code> file in your repo's <code>songs/</code> folder.`}</div>
       <div class="hint">Preview</div>
       <div class="preview sheet" id="pv"></div>
@@ -433,14 +444,15 @@ function viewEdit(file) {
   const fileName = () => existing ? existing.file : slug(parseMeta(text).title) + ".cho";
 
   document.getElementById("draft").onclick = async () => {
-    const f = fileName(); const d = store.get("drafts", {}); d[f] = text; store.set("drafts", d);
+    const f = fileName(); const d = store.get("drafts", {}); d[f] = { text }; store.set("drafts", d);
     store.set("newDraft", ""); await loadSongs(); toast("Draft saved on this device"); location.hash = "#/song/" + encodeURIComponent(f);
   };
   document.getElementById("discard")?.addEventListener("click", async () => {
     const d = store.get("drafts", {}); delete d[file]; store.set("drafts", d); await loadSongs(); location.hash = "#/";
   });
-  document.getElementById("publish").onclick = async () => {
-    try { await navigator.clipboard.writeText(text); } catch {}
+  // No await before window.open: iOS Safari blocks pop-ups that don't open straight from the tap.
+  document.getElementById("publish").onclick = () => {
+    navigator.clipboard?.writeText(text).catch(() => {});
     if (!repoOk) { toast("Copied to clipboard"); return; }
     const f = fileName();
     const base = `https://github.com/${CONFIG.owner}/${CONFIG.repo}`;
@@ -451,7 +463,7 @@ function viewEdit(file) {
     } else {
       const url = `${base}/new/${CONFIG.branch}/${CONFIG.songsDir}?filename=${encodeURIComponent(f)}&value=${encodeURIComponent(text)}`;
       window.open(url, "_blank");
-      const d = store.get("drafts", {}); d[f] = text; store.set("drafts", d); store.set("newDraft", "");
+      const d = store.get("drafts", {}); d[f] = { text, pending: true }; store.set("drafts", d); store.set("newDraft", "");
       toast("Opened GitHub — propose the change as a pull request");
     }
   };
@@ -459,7 +471,8 @@ function viewEdit(file) {
 
 /* ============ ROUTER ============ */
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1) || "/");
+  let h;
+  try { h = decodeURIComponent(location.hash.slice(1) || "/"); } catch { h = "/"; }
   if (!h.startsWith("/song/")) document.querySelector(".toolbar")?.remove();
   if (h.startsWith("/song/")) viewSong(h.slice(6));
   else if (h.startsWith("/edit/")) viewEdit(h.slice(6));
@@ -467,18 +480,14 @@ function route() {
   else viewList();
 }
 window.addEventListener("hashchange", route);
+// Browsers drop the wake lock when the tab is hidden; take it again if autoscroll is still running.
+document.addEventListener("visibilitychange", () => {
+  if (scrollTimer && document.visibilityState === "visible") navigator.wakeLock?.request("screen").then(l => wakeLock = l).catch(() => {});
+});
 // Touching the lyrics pauses autoscroll (but not taps on the toolbar).
 window.addEventListener("touchstart", e => { if (scrollTimer && !e.target.closest(".toolbar")) stopScroll(); }, { passive: true });
 
-// Drop local drafts once the same file is live on GitHub with identical text.
-loadSongs().then(() => {
-  const d = store.get("drafts", {}); let changed = false;
-  fetch(`${CONFIG.songsDir}/index.json?v=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : []).then(list => {
-    for (const s of list) if (d[s.file] != null && d[s.file].trim() === s.text.trim()) { delete d[s.file]; changed = true; }
-    if (changed) { store.set("drafts", d); loadSongs().then(route); }
-  }).catch(() => {});
-  route();
-});
+loadSongs().then(route);
 </script>
 </body>
 </html>
