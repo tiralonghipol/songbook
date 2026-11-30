@@ -1,42 +1,51 @@
-# 🎸 Songbook
+# Songbook
 
-A personal guitar songbook, built to be read on a phone. It has chords above the lyrics, key and capo changes, and autoscroll.
+A guitar songbook for reading on a phone, with chords above the lyrics, key and capo changes, and autoscroll.
+It runs on phones, tablets and desktop. On a phone, use **Add to Home Screen** and it opens like an app.
 
-**Live site: https://tiralonghipol.github.io/songbook/**
+**Live:** https://tiralonghipol.github.io/songbook/
 
-It works in any browser. On a phone, use **Add to Home Screen** and it opens like an app.
+## Run it
 
-## Features
+```bash
+node build-index.mjs   # checks every song and writes songs/index.json
+python3 -m http.server # http://localhost:8000 (also reachable from your phone on the same Wi-Fi)
+```
 
-- **Song list** with search across titles, artists and lyrics, plus filters by tag (`norsk`, `singalong`, …)
-- **Chords above the lyrics**, with choruses highlighted
-- **key ±** transposes the song. **capo ±** keeps the sounding key and shows the chord shapes to play with that capo.
-- **A− / A+** sets the text size. **Autoscroll** keeps the screen awake while it runs, and touching the lyrics pauses it.
-- **Dark and light themes**, and a two-column layout on tablets or a phone turned sideways
-- **Edit or add songs from the phone**, with a live preview. Saving sends you to GitHub to propose the change (see [Contributing](#contributing)).
-- Each song remembers your key and capo settings on that device.
+There are no dependencies and no install step. The app is a single file, `index.html`.
+
+## Deploy
+
+Every push and pull request is built by [.github/workflows/deploy.yml](.github/workflows/deploy.yml). The build fails if a song
+is missing its title or has an unclosed section. Pushes to `main` are published to GitHub Pages.
+One-time setup: repo **Settings → Pages → Source: GitHub Actions**.
+
+`main` is protected by the "Protect main" ruleset. Every change goes through a pull request and needs a review from
+the owner ([CODEOWNERS](.github/CODEOWNERS)). This includes songs added from the phone: **Save to GitHub** opens GitHub,
+which offers to create a branch and start a pull request.
 
 ## How it works
 
-- There's no build step and no framework. The whole site is one page, [`index.html`](index.html), hosted on GitHub Pages from the `main` branch.
-- Each song is a plain-text [ChordPro](https://www.chordpro.org/) file in [`songs/`](songs). These files also open in other songbook apps (SongbookPro, OnSong, …).
-- `songs/index.json` bundles every song so the page loads them in one request. [`build-index.mjs`](build-index.mjs) generates it, and a GitHub Action rebuilds it on every pull request that touches a song.
+- **Songs:** one plain-text [ChordPro](https://www.chordpro.org/) file per song in `songs/`. They also open in other
+  songbook apps (SongbookPro, OnSong, …). `build-index.mjs` bundles them into `songs/index.json` at build time, so
+  the page loads everything in one request. The index is generated and is not committed.
+- **Chords:** `[C]` goes right before the syllable where the chord changes. `{key:}` is the key of the chords as written, and
+  `{capo:}` means the chords are the shapes played with that capo.
+- **key ± / capo ±:** key transposes the song. Capo keeps the sounding key and shows the shapes to play
+  instead. Spellings follow the key (Bb, not A#). Each song remembers its key and capo per device.
+- **Reading:** text size A−/A+, dark/light theme, and two columns on wide screens. Autoscroll keeps the screen awake
+  while it runs, and touching the lyrics pauses it.
+- **Library:** search across title, artist and lyrics, plus tag filters from `{tags: norsk, singalong}`.
+- **Editing:** ✎ / + opens a ChordPro editor with a live preview. Drafts can be kept on the phone (localStorage)
+  until they're published through a pull request.
 
-```
-index.html                 the app
-songs/*.cho                one file per song
-songs/index.json           generated: all songs bundled (don't edit by hand)
-build-index.mjs            regenerates songs/index.json
-.github/workflows/         keeps the index in sync on pull requests
-```
-
-## Song format
+### Song format
 
 ```
 {title: Song Name}
 {artist: Artist}
-{key: G}          ← key of the chords as written
-{capo: 2}         ← chords are the shapes played with this capo
+{key: G}
+{capo: 2}
 {tags: campfire, easy}
 
 {start_of_verse: Verse 1}
@@ -47,25 +56,21 @@ build-index.mjs            regenerates songs/index.json
 [C]Chorus lines get [G]highlighted
 {end_of_chorus}
 
-{c: A note, e.g. "Repeat x2"}
-[C] [G] [Am] [F] x2       ← a line of chords only (intro, solo)
+{c: Repeat x2}
+[C] [G] [Am] [F] x2
 ```
 
 Short forms also work: `{t:}`, `{soc}` / `{eoc}`, `{sov}` / `{eov}`, `{c:}`, plus `{sot}` / `{eot}` for tabs.
 
-## Contributing
+## License
 
-`main` is protected and is what goes live. **Don't push to `main`. Every change goes through a pull request.** See [CONTRIBUTING.md](CONTRIBUTING.md).
+App code: [MIT](LICENSE).
+The lyrics and chord arrangements in `songs/` belong to their songwriters and publishers. They're kept here as a
+personal songbook and aren't covered by the MIT license, so please don't republish them. See [LICENSE](LICENSE).
 
-To try the site on your computer:
+## Next steps
 
-```
-node build-index.mjs
-python3 -m http.server
-```
-
-Then open http://localhost:8000.
-
-## About the lyrics
-
-The page code is free to reuse. The songs in `songs/` belong to their writers and publishers. They're here as a personal songbook for playing along, so please don't republish them. If you're a rights holder and want a song removed, open an issue and it will be taken down.
+1. Setlists: an ordered list of songs with swipe to the next song.
+2. Chord diagrams when you tap a chord.
+3. Make it installable as a PWA and work offline.
+4. Check chord positions in songs imported from the old PDF songbook.
