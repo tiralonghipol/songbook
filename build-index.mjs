@@ -21,8 +21,16 @@ const dir = "songs";
 const IS_CHORD = /^(N\.?C\.?|[A-G][#b]?(?:maj|min|sus|dim|aug|add|m|M|°|\+|\d|\(|\)|#|b|\/|[A-G])*\*?)$/;
 const files = readdirSync(dir).filter(f => /\.(cho|chordpro|crd|pro)$/i.test(f)).sort();
 const errors = [];
+// Contractions that are never real words on their own ("cant", "wont", "ill", "its", "were" are, so they're not here)
+const MISSING_APOSTROPHE = Object.fromEntries(
+  ("dont:don't doesnt:doesn't didnt:didn't isnt:isn't arent:aren't wasnt:wasn't werent:weren't hasnt:hasn't " +
+   "havent:haven't couldnt:couldn't wouldnt:wouldn't shouldnt:shouldn't aint:ain't im:I'm ive:I've youre:you're " +
+   "youve:you've youll:you'll theyre:they're theyve:they've thats:that's whats:what's whos:who's whyd:why'd " +
+   "yall:y'all everythings:everything's couldve:could've wouldve:would've shouldve:should've").split(" ").map(p => p.split(":")));
 const songs = files.map(file => {
   const text = readFileSync(`${dir}/${file}`, "utf8");
+  // Lyrics count as English unless the song is tagged norsk
+  const english = !/^\{\s*tags?\s*:[^}]*\bnorsk\b/im.test(text);
   if (!/^\{\s*(title|t)\s*:\s*\S/m.test(text)) errors.push(`${file}: missing {title: ...}`);
   // every {start_of_x} needs a matching {end_of_x} before the next section starts
   let open = null;
@@ -61,6 +69,17 @@ const songs = files.map(file => {
     // Look-alike letters from other alphabets (e.g. a Cyrillic "С") break search
     const odd = line.match(/[\u0370-\u03FF\u0400-\u04FF]/);
     if (odd) errors.push(`${file}:${i + 1}: non-Latin letter "${odd[0]}" (U+${odd[0].codePointAt(0).toString(16).toUpperCase()})`);
+    // Clear typos in the lyrics (directives and chords aside)
+    if (/^\s*\{/.test(line)) return;
+    const words = line.replace(/\[[^\]]*\]/g, "").match(/[\p{L}'’]+/gu) || [];
+    for (const w of words) {
+      // a word glued to a copy of itself by copy-paste: "lipsticklipstick", "AlmostAlmost"
+      const glued = w.match(/^([\p{L}'’]{3,})\1$/iu);
+      if (glued && new Set(glued[1].toLowerCase()).size >= 3) errors.push(`${file}:${i + 1}: "${w}" looks doubled by copy-paste — "${glued[1]}"?`);
+      // English contraction written without its apostrophe: "dont", "Ive"
+      const fix = english && MISSING_APOSTROPHE[w.toLowerCase()];
+      if (fix) errors.push(`${file}:${i + 1}: "${w}" → "${/^[A-Z]/.test(w) || fix.startsWith("I'") ? fix[0].toUpperCase() + fix.slice(1) : fix}"`);
+    }
   });
   return { file, text, added: addedDate(`${dir}/${file}`) };
 });
