@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Songbook</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎸</text></svg>">
 <style>
   :root {
@@ -361,7 +363,8 @@ function viewList() {
       <span class="d">${esc(shortDate(s.added))}</span></a></li>`).join("")
       || `<li class="empty">${SONGS.length ? "No matches" : loadError ? "Couldn't load the songs — check your connection and reload" : "No songs yet"}${
            q && requestUrl(query.trim()) ? `<br><a class="req" href="${esc(requestUrl(query.trim()))}" target="_blank" rel="noopener">🎵 Request “${esc(query.trim())}”</a>` : ""}</li>`;
-    document.getElementById("count").textContent = SONGS.length ? `${hits.length} of ${SONGS.length} songs` : "";
+    document.getElementById("count").textContent = SONGS.length
+      ? `${hits.length} of ${SONGS.length} songs${navigator.onLine ? "" : " · offline, showing saved songs"}` : "";
   };
   draw();
   document.getElementById("q").oninput = e => { query = e.target.value; draw(); };
@@ -534,6 +537,13 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("touchstart", e => { if (scrollTimer && !e.target.closest(".toolbar")) stopScroll(); }, { passive: true });
 
 loadSongs().then(route);
+
+// Offline: a service worker keeps the app and all songs on the device (see sw.js)
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+// Connection changes: refresh the songs, but only redraw the song list (never jump around inside a song)
+const onList = () => !/^#\/(song|preview)\//.test(location.hash);
+window.addEventListener("online", () => loadSongs().then(() => onList() && route()));
+window.addEventListener("offline", () => onList() && route());
 </script>
 </body>
 </html>
