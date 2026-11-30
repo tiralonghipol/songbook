@@ -51,7 +51,9 @@
   .songs .k { color: var(--chord); font-size: 13px; font-weight: 600; }
   .badge { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--chorus); color: var(--chord); }
   .count { color: var(--muted); font-size: 13px; margin-top: 10px; }
-  .empty { color: var(--muted); text-align: center; padding: 40px 0; }
+  .empty { color: var(--muted); text-align: center; padding: 40px 0; line-height: 2.4; }
+  .empty .req { color: var(--accent); font-weight: 600; border: 1px solid var(--accent); border-radius: 10px; padding: 8px 14px; }
+  .icon-btn .lbl { font-size: 14px; }
   .fab { position: fixed; right: 18px; bottom: max(18px, env(safe-area-inset-bottom)); width: 56px; height: 56px;
     border-radius: 18px; background: var(--accent); color: #111; border: 0; font-size: 28px;
     box-shadow: 0 6px 20px #0006; cursor: pointer; }
@@ -261,6 +263,12 @@ const $hdr = document.getElementById("hdr"), $app = document.getElementById("app
 function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); }
 function slug(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "song"; }
+function requestUrl(song) {
+  if (!CONFIG.owner || !CONFIG.repo) return "";
+  const q = new URLSearchParams({ template: "song-request.yml", title: "Song request: " + (song || "") });
+  if (song) q.set("song", song);
+  return `https://github.com/${CONFIG.owner}/${CONFIG.repo}/issues/new?${q}`;
+}
 function themeBtn() { return `<button class="icon-btn" id="theme" title="Light/dark">🌓</button>`; }
 function bindTheme() { document.getElementById("theme").onclick = () => {
   const light = document.documentElement.classList.toggle("light"); store.set("theme", light ? "light" : "dark"); }; }
@@ -268,7 +276,8 @@ function bindTheme() { document.getElementById("theme").onclick = () => {
 function viewList() {
   stopScroll();
   $app.classList.remove("song-view");
-  $hdr.innerHTML = `<h1>🎸 Songbook</h1>${themeBtn()}`;
+  const req = requestUrl("");
+  $hdr.innerHTML = `<h1>🎸 Songbook</h1>${req ? `<a class="icon-btn" href="${req}" target="_blank" rel="noopener" title="Request a song">🎵 <span class="lbl">Request</span></a>` : ""}${themeBtn()}`;
   bindTheme();
   const tags = [...new Set(SONGS.flatMap(s => s.meta.tags))].sort();
   $app.innerHTML = `
@@ -284,7 +293,8 @@ function viewList() {
       <li><a href="#/song/${encodeURIComponent(s.file)}"><span class="t">${esc(s.meta.title)}</span>
       <span class="a">${esc(s.meta.artist)}</span>${s.draft ? `<span class="badge">draft</span>` : ""}
       ${s.meta.key ? `<span class="k">${esc(s.meta.key)}</span>` : ""}</a></li>`).join("")
-      || `<li class="empty">${SONGS.length ? "No matches" : "No songs yet — tap + to add one"}</li>`;
+      || `<li class="empty">${SONGS.length ? "No matches" : "No songs yet — tap + to add one"}${
+           q && requestUrl(query.trim()) ? `<br><a class="req" href="${esc(requestUrl(query.trim()))}" target="_blank" rel="noopener">🎵 Request “${esc(query.trim())}”</a>` : ""}</li>`;
     document.getElementById("count").textContent = SONGS.length ? `${hits.length} of ${SONGS.length} songs` : "";
   };
   draw();

@@ -24,6 +24,22 @@ One-time setup: repo **Settings → Pages → Source: GitHub Actions**.
 the owner ([CODEOWNERS](.github/CODEOWNERS)). This includes songs added from the phone: **Save to GitHub** opens GitHub,
 which offers to create a branch and start a pull request.
 
+## Song requests
+
+Anyone can tap **🎵 Request** in the app, or **Request "…"** when a search finds nothing. This opens a short GitHub issue
+form ([song-request.yml](.github/ISSUE_TEMPLATE/song-request.yml)) asking for title, artist, language, and optionally lyrics and a link. Requesters need a GitHub account.
+[.github/workflows/song-request.yml](.github/workflows/song-request.yml) then runs
+[Claude Code Action](https://github.com/anthropics/claude-code-action), which researches the chords, writes the
+ChordPro file, checks it with `build-index.mjs` and opens a pull request that closes the issue. The owner reviews it and merges as usual.
+
+- Requests from the owner start right away. Requests from anyone else start only after the owner adds the
+  **`approved`** label, which guards against spam and text in an issue written to steer the bot.
+- Lyrics only come from the request itself. Without them, the pull request has the chords for each section and a
+  note saying the lyrics are still needed.
+- One-time setup: add a repository secret (Settings → Secrets and variables → Actions):
+  either `CLAUDE_CODE_OAUTH_TOKEN` (run `claude setup-token` with a Claude Pro/Max account) or `ANTHROPIC_API_KEY`.
+  Then create the labels `song-request` and `approved`.
+
 ## How it works
 
 - **Songs:** one plain-text [ChordPro](https://www.chordpro.org/) file per song in `songs/`. They also open in other
