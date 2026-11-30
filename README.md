@@ -82,6 +82,8 @@ is updated whenever the pull request changes (e.g. after `/lyrics`). Any branch 
 - **key ± / capo ±:** key transposes the song. Capo keeps the sounding key and shows the shapes to play
   instead. Spellings follow the key (Bb, not A#). Each song remembers its key and capo per device.
 - **Reading:** text size A−/A+, dark/light theme, and two columns on wide screens. Autoscroll keeps the screen awake
+- **Lyrics only:** the ♫ button in a song's header hides the chords, for singing along. Chord-only parts (intros,
+  solos, tabs) and the key/capo controls hide too. Each song remembers the setting on the device.
   while it runs, and touching the lyrics pauses it.
 - **Library:** columns Song · Artist · Lang · Added. Tap a column to sort by it, and tap again to reverse (dates start with
   the newest); the choice is remembered on the device. Search covers title, artist and lyrics, with tag filters from

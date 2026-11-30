@@ -79,6 +79,11 @@
   .chordrow i { color: var(--muted); font-style: normal; font-size: .8em; }
   .chordrow i:empty { display: none; }
   .section { margin: 0 0 1em; }
+  /* lyrics only: no chords, chord-only lines/sections, tabs, or key/capo controls */
+  .lyrics-only .sheet .c, .lyrics-only .chordrow, .lyrics-only .tab, .lyrics-only .nolyrics,
+  .lyrics-only .toolbar .grp.chords { display: none; }
+  .lyrics-only .ln.has-chords { margin-top: 0; }
+  .lyrics-only .seg.empty { display: none; }   /* spots that only held a chord */
   .ref { display: flex; align-items: baseline; gap: .6em; width: 100%; margin: 0 0 1em; padding: 6px 10px;
     font: inherit; font-size: .85em; text-align: left; color: var(--text); cursor: pointer;
     background: none; border: 1px dashed var(--line); border-left: 3px solid var(--muted); border-radius: 0 8px 8px 0; }
@@ -265,7 +270,7 @@ function renderSheet(text, shift, key) {
       const words = s.l.match(/\S*\s*/g).filter(Boolean);
       if (!words.length) words.push("");
       words.forEach((w, i) => {
-        out += `<span class="seg"><span class="c">${i === 0 ? (esc(chord) || "&nbsp;") : "&nbsp;"}</span><span class="l">${esc(w) || "&nbsp;"}</span></span>`;
+        out += `<span class="seg${w.trim() ? "" : " empty"}"><span class="c">${i === 0 ? (esc(chord) || "&nbsp;") : "&nbsp;"}</span><span class="l">${esc(w) || "&nbsp;"}</span></span>`;
       });
     }
     html += `<div class="ln has-chords">${out}</div>`;
@@ -376,11 +381,26 @@ function viewSong(file, given) {
   $app.classList.add("song-view");
   const prefs = store.get("song:" + file, {});
   let transpose = prefs.transpose || 0, capo = prefs.capo ?? song.meta.capo, speed = store.get("speed", 25);
+  let lyricsOnly = !!prefs.lyricsOnly;   // hide chords: a clean view for singing along
 
   $hdr.innerHTML = `<a class="icon-btn" href="#/" title="Back">‹</a><h1>${esc(song.meta.title)}${
     song.meta.artist ? `<span class="by"> - ${esc(song.meta.artist)}</span>` : ""}</h1>
+    <button class="icon-btn" id="lyr"></button>
     ${song.preview || !changeUrl(song) ? "" : `<a class="icon-btn" href="${esc(changeUrl(song))}" target="_blank" rel="noopener" title="Request a change">✎</a>`}${themeBtn()}`;
   bindTheme();
+  const lyrBtn = document.getElementById("lyr");
+  const applyLyricsOnly = () => {
+    document.body.classList.toggle("lyrics-only", lyricsOnly);
+    const label = lyricsOnly ? "Show chords" : "Hide chords";
+    lyrBtn.title = label; lyrBtn.setAttribute("aria-label", label);
+    lyrBtn.setAttribute("aria-pressed", lyricsOnly);
+    lyrBtn.classList.toggle("on", lyricsOnly);
+    lyrBtn.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/>
+      <circle cx="18" cy="16" r="3"/>${lyricsOnly ? '<line x1="3" y1="3" x2="21" y2="21"/>' : ""}</svg>`;
+  };
+  lyrBtn.onclick = () => { lyricsOnly = !lyricsOnly; applyLyricsOnly(); store.set("song:" + file, { transpose, capo, lyricsOnly }); };
+  applyLyricsOnly();
 
   // Written chords = shapes played at the file's {capo}. "key ±" changes the sounding key;
   // "capo ±" keeps the sounding key and changes the shapes.
@@ -398,21 +418,25 @@ function viewSong(file, given) {
       <div class="sheet">${renderSheet(song.text, shift, song.meta.key)}</div>`;
     document.getElementById("tv").innerHTML = `<b>${transpose > 0 ? "+" : ""}${transpose}</b>key`;
     document.getElementById("cv").innerHTML = `<b>${capo}</b>capo`;
+    $app.querySelectorAll(".section").forEach(sec => sec.classList.toggle("nolyrics",
+      ![...sec.querySelectorAll(".ln:not(.chordrow)")].some(l => l.textContent.replace(/\u00a0/g, "").trim())));
+    $app.querySelectorAll(".ref").forEach(b =>
+      b.classList.toggle("nolyrics", !!document.getElementById(b.dataset.ref)?.classList.contains("nolyrics")));
     $app.querySelectorAll(".ref").forEach(b => b.onclick = () => {
       const el = document.getElementById(b.dataset.ref); if (!el) return;
       stopScroll();
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
     });
-    store.set("song:" + file, { transpose, capo });
+    store.set("song:" + file, { transpose, capo, lyricsOnly });
   };
 
   document.querySelector(".toolbar")?.remove();
   const bar = document.createElement("div");
   bar.className = "toolbar";
   bar.innerHTML = `
-    <div class="grp"><button data-a="t-">−</button><span id="tv"></span><button data-a="t+">+</button></div>
-    <div class="grp"><button data-a="c-">−</button><span id="cv"></span><button data-a="c+">+</button></div>
+    <div class="grp chords"><button data-a="t-">−</button><span id="tv"></span><button data-a="t+">+</button></div>
+    <div class="grp chords"><button data-a="c-">−</button><span id="cv"></span><button data-a="c+">+</button></div>
     <div class="grp"><button data-a="f-">A−</button><button data-a="f+">A+</button></div>
     <div class="grp"><button data-a="play" id="play">▶</button><button data-a="s-">−</button><span id="sv"><b>${speed}</b>speed</span><button data-a="s+">+</button></div>`;
   document.body.appendChild(bar);
@@ -492,6 +516,7 @@ async function viewPreview(path) {
 
 /* ============ ROUTER ============ */
 function route() {
+  document.body.classList.remove("lyrics-only");
   let h;
   try { h = decodeURIComponent(location.hash.slice(1) || "/"); } catch { h = "/"; }
   if (!h.startsWith("/song/")) document.querySelector(".toolbar")?.remove();
