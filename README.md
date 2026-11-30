@@ -87,7 +87,7 @@ is updated whenever the pull request changes (e.g. after `/lyrics`). Any branch 
   the newest); the choice is remembered on the device. Search covers title, artist and lyrics, with tag filters from
   `{tags: norsk}` / `{tags: english}`. "Added" is the date of the commit that first added the song file
   (`build-index.mjs` reads it from git, so the build checks out the full history).
-- **Editing:** ✎ / + opens a ChordPro editor with a live preview. Drafts can be kept on the phone (localStorage)
+- **Editing:** ✎ opens a ChordPro editor for an existing song with a live preview. Drafts can be kept on the phone (localStorage)
   until they're published through a pull request.
 
 ### Song format
