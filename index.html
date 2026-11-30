@@ -384,9 +384,11 @@ function viewSong(file, given) {
   $app.classList.add("song-view");
   const prefs = store.get("song:" + file, {});
   let transpose = prefs.transpose || 0, capo = prefs.capo ?? song.meta.capo, speed = store.get("speed", 25);
-  // The ♫ button cycles three views (remembered per song):
-  // 0 chords + lyrics · 1 lyrics only · 2 full lyrics: lyrics only, repeats written out in one flow
-  let view = prefs.view ?? (prefs.lyricsOnly ? 1 : 0);
+  // The ♫ button cycles four views. The choice applies to every song and is remembered:
+  // 0 chords + lyrics · 1 full chords + lyrics · 2 lyrics only · 3 full lyrics
+  // ("full" = repeated sections written out where they're sung, so the song reads in one flow)
+  let view = store.get("view", 0);
+  if (!(view >= 0 && view <= 3)) view = 0;
 
   $hdr.innerHTML = `<a class="icon-btn" href="#/" title="Back">‹</a><h1>${esc(song.meta.title)}${
     song.meta.artist ? `<span class="by"> - ${esc(song.meta.artist)}</span>` : ""}</h1>
@@ -397,19 +399,22 @@ function viewSong(file, given) {
   const NOTE = '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>';
   const VIEWS = [
     { name: "Chords and lyrics", icon: NOTE },
+    { name: "Full chords and lyrics, repeats written out",
+      icon: `<g transform="translate(0 1) scale(.72)">${NOTE}</g><path d="M17 14h5M17 18h5M17 22h5"/>` },
     { name: "Lyrics only", icon: NOTE + '<line x1="3" y1="3" x2="21" y2="21"/>' },
     { name: "Full lyrics, repeats written out", icon: '<path d="M4 5h16M4 10h16M4 15h16M4 20h10"/>' },
   ];
+  const lyricsOnly = () => view >= 2, full = () => view === 1 || view === 3;
   const applyView = () => {
-    document.body.classList.toggle("lyrics-only", view > 0);
-    const label = `${VIEWS[view].name} (tap: ${VIEWS[(view + 1) % 3].name.toLowerCase()})`;
+    document.body.classList.toggle("lyrics-only", lyricsOnly());
+    const label = `${VIEWS[view].name} (tap: ${VIEWS[(view + 1) % 4].name.toLowerCase()})`;
     lyrBtn.title = label; lyrBtn.setAttribute("aria-label", label);
     lyrBtn.dataset.view = view;
     lyrBtn.classList.toggle("on", view > 0);
     lyrBtn.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VIEWS[view].icon}</svg>`;
   };
-  lyrBtn.onclick = () => { view = (view + 1) % 3; applyView(); draw(); };
+  lyrBtn.onclick = () => { view = (view + 1) % 4; store.set("view", view); applyView(); draw(); };
   applyView();
 
   // Written chords = shapes played at the file's {capo}. "key ±" changes the sounding key;
@@ -432,7 +437,7 @@ function viewSong(file, given) {
       ![...sec.querySelectorAll(".ln:not(.chordrow)")].some(l => l.textContent.replace(/\u00a0/g, "").trim())));
     $app.querySelectorAll(".ref").forEach(b =>
       b.classList.toggle("nolyrics", !!document.getElementById(b.dataset.ref)?.classList.contains("nolyrics")));
-    if (view === 2) $app.querySelectorAll(".ref").forEach(chip => {
+    if (full()) $app.querySelectorAll(".ref").forEach(chip => {
       const src = document.getElementById(chip.dataset.ref); if (!src) return;
       const times = Math.min(4, +((chip.textContent.match(/\bx\s*(\d+)/i) || [])[1] || 1));
       const copies = Array.from({ length: times }, () => {
@@ -448,7 +453,7 @@ function viewSong(file, given) {
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
     });
-    store.set("song:" + file, { transpose, capo, view });
+    store.set("song:" + file, { transpose, capo });
   };
 
   document.querySelector(".toolbar")?.remove();

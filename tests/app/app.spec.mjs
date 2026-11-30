@@ -95,39 +95,54 @@ test.describe("song page", () => {
     await expect(target).toBeInViewport();
   });
 
-  test("♫ cycles chords + lyrics → lyrics only → full lyrics, per song", async ({ page }) => {
+  test("♫ cycles four views, remembered for every song", async ({ page }) => {
     await page.goto(`${SITE}#/song/fix-you.cho`);
     const btn = page.locator("#lyr");
-    const chorusLines = () => page.locator(".section.chorus:visible").count();
-    await expect(btn).toHaveAttribute("data-view", "0");
+    const chorusSections = () => page.locator(".section.chorus:visible").count();
+    const chordsVisible = () => page.locator(".sheet .c").filter({ hasText: /\S/ }).first().isVisible();
     await expect(page.locator(".ref").first()).toBeVisible();
     const chips = await page.locator(".ref:visible").count();
     expect(chips).toBeGreaterThan(0);
-    const once = await chorusLines();
+    const wrapped = await chorusSections();
 
-    await btn.click();                                          // 1: lyrics only
+    // 0: chords + lyrics, repeats as links
+    await expect(btn).toHaveAttribute("data-view", "0");
+    expect(await chordsVisible()).toBe(true);
+
+    // 1: full chords + lyrics: repeats written out, chords still there
+    await btn.click();
     await expect(btn).toHaveAttribute("data-view", "1");
-    await expect(page.locator(".sheet .c").first()).toBeHidden();
-    await expect(page.locator(".chordrow").first()).toBeHidden();
-    await expect(page.locator(".toolbar .grp.chords").first()).toBeHidden();
-    await expect(page.locator(".ref:visible")).toHaveCount(chips);   // repeats still as links
-    expect(await chorusLines()).toBe(once);
-
-    await btn.click();                                          // 2: full lyrics, repeats written out
-    await expect(btn).toHaveAttribute("data-view", "2");
     await expect(page.locator(".ref")).toHaveCount(0);
-    expect(await chorusLines()).toBeGreaterThan(once);
-    await expect(page.locator(".sheet .c").first()).toBeHidden();
+    expect(await chorusSections()).toBeGreaterThan(wrapped);
+    expect(await chordsVisible()).toBe(true);
+    await expect(page.locator(".toolbar .grp.chords").first()).toBeVisible();
     expect(await page.locator("[id^=sec-]").evaluateAll(els => new Set(els.map(e => e.id)).size === els.length)).toBe(true);
 
-    await page.goto(`${SITE}#/song/country-roads.cho`);       // other songs keep their own view
-    await expect(page.locator("#lyr")).toHaveAttribute("data-view", "0");
-    await page.goto(`${SITE}#/song/fix-you.cho`);             // remembered
-    await expect(page.locator("#lyr")).toHaveAttribute("data-view", "2");
-    await page.locator("#lyr").click();                          // and back to chords + lyrics
-    await expect(page.locator("#lyr")).toHaveAttribute("data-view", "0");
-    await expect(page.locator(".sheet .c").filter({ hasText: /\S/ }).first()).toBeVisible();
+    // 2: lyrics only, repeats as links
+    await btn.click();
+    await expect(btn).toHaveAttribute("data-view", "2");
     await expect(page.locator(".ref:visible")).toHaveCount(chips);
+    expect(await chordsVisible()).toBe(false);
+    await expect(page.locator(".chordrow").first()).toBeHidden();
+    await expect(page.locator(".toolbar .grp.chords").first()).toBeHidden();
+
+    // 3: full lyrics
+    await btn.click();
+    await expect(btn).toHaveAttribute("data-view", "3");
+    await expect(page.locator(".ref")).toHaveCount(0);
+    expect(await chorusSections()).toBeGreaterThan(wrapped);
+    expect(await chordsVisible()).toBe(false);
+
+    // the choice carries over to the next song, through the song list, and after a reload
+    await page.goto(SITE);
+    await page.locator(".songs a", { hasText: "Country Roads" }).click();
+    await expect(page.locator("#lyr")).toHaveAttribute("data-view", "3");
+    await page.reload();
+    await expect(page.locator("#lyr")).toHaveAttribute("data-view", "3");
+
+    await page.locator("#lyr").click();                          // and round to chords + lyrics
+    await expect(page.locator("#lyr")).toHaveAttribute("data-view", "0");
+    expect(await chordsVisible()).toBe(true);
   });
 
   test("✎ opens a Change a song issue", async ({ page }) => {
