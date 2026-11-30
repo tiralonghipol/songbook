@@ -5,6 +5,8 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const dir = "songs";
+// Same chord pattern as index.html
+const IS_CHORD = /^(N\.?C\.?|[A-G][#b]?(?:maj|min|sus|dim|aug|add|m|M|°|\+|\d|\(|\)|#|b|\/|[A-G])*\*?)$/;
 const files = readdirSync(dir).filter(f => /\.(cho|chordpro|crd|pro)$/i.test(f)).sort();
 const errors = [];
 const songs = files.map(file => {
@@ -21,6 +23,14 @@ const songs = files.map(file => {
     else { if (open !== kind) errors.push(`${file}:${i + 1}: {end_of_${kind}} without a matching start`); open = null; }
   });
   if (open) errors.push(`${file}: {start_of_${open}} is never closed`);
+  // Bracket text must be a chord ("Am7", "E/G#", "N.C."); labels like [Chorus] belong in {c: …}
+  text.split(/\r?\n/).forEach((line, i) => {
+    for (const [, inner] of line.matchAll(/\[([^\]]*)\]/g))
+      if (!IS_CHORD.test(inner.trim())) errors.push(`${file}:${i + 1}: [${inner}] is not a chord (use {c: ${inner}} for notes)`);
+    // Look-alike letters from other alphabets (e.g. a Cyrillic "С") break search
+    const odd = line.match(/[\u0370-\u03FF\u0400-\u04FF]/);
+    if (odd) errors.push(`${file}:${i + 1}: non-Latin letter "${odd[0]}" (U+${odd[0].codePointAt(0).toString(16).toUpperCase()})`);
+  });
   return { file, text };
 });
 

@@ -17,7 +17,8 @@ There are no dependencies and no install step. The app is a single file, `index.
 ## Deploy
 
 Every push and pull request is built by [.github/workflows/deploy.yml](.github/workflows/deploy.yml). The build fails if a song
-is missing its title or has an unclosed section. Pushes to `main` are published to GitHub Pages.
+is missing its title, has an unclosed section, has a non-chord in `[brackets]` (notes go in `{c: …}`), or contains
+look-alike letters from another alphabet. Pushes to `main` are published to GitHub Pages.
 One-time setup: repo **Settings → Pages → Source: GitHub Actions**.
 
 `main` is protected by the "Protect main" ruleset. Every change goes through a pull request and needs a review from
