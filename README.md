@@ -16,7 +16,7 @@ There are no dependencies and no install step. The app is a single file, `index.
 
 ## Deploy
 
-Every push and pull request is built by [.github/workflows/deploy.yml](.github/workflows/deploy.yml). The build fails if a song
+Every pull request is built once by [.github/workflows/deploy.yml](.github/workflows/deploy.yml). The build fails if a song
 is missing its title, has an unclosed section, has a non-chord in `[brackets]` (notes go in `{c: …}`), or contains
 look-alike letters from another alphabet. Pushes to `main` are published to GitHub Pages.
 One-time setup: repo **Settings → Pages → Source: GitHub Actions**.
@@ -38,10 +38,14 @@ ChordPro file, checks it with `build-index.mjs` and opens a pull request that cl
 - Lyrics only come from people, never from the web. If the request had none, the pull request has the chords for each
   section and a "lyrics needed" note. To add the lyrics, comment on the pull request with `/lyrics` on the first line
   and the lyrics below it. [song-lyrics.yml](.github/workflows/song-lyrics.yml) then places the chords over them in the
-  songbook's style and pushes the update to the same pull request. Only the owner and collaborators can trigger it.
+  songbook's style and pushes the update to the same pull request.
+- For a song that's already in the songbook, open an issue with the **🎤 Add lyrics** form, or any issue starting with
+  `/lyrics` (title = song), or comment `/lyrics` on an existing issue. The bot finds the song and checks whether it
+  already has lyrics. If it doesn't, it adds them in a new pull request. If it does, it says so and changes nothing.
+- Only the owner and collaborators can trigger the lyrics bot.
 - One-time setup: add a repository secret (Settings → Secrets and variables → Actions):
   either `CLAUDE_CODE_OAUTH_TOKEN` (run `claude setup-token` with a Claude Pro/Max account) or `ANTHROPIC_API_KEY`.
-  Then create the labels `song-request` and `approved`.
+  Then create the labels `song-request`, `approved` and `add-lyrics`.
 
 ## How it works
 

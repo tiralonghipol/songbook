@@ -1,0 +1,26 @@
+name: 🎤 Add lyrics
+description: Add lyrics to a song that's already in the songbook (for example, a chords-only song)
+title: "Add lyrics: "
+labels: ["add-lyrics"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The bot checks whether the song already has lyrics. If it doesn't, it places the chords over the lyrics below and opens a pull request for review.
+        Only issues from the repo owner or collaborators start the bot.
+  - type: input
+    id: song
+    attributes:
+      label: Song
+      description: The title as it appears in the songbook
+      placeholder: Ring of Fire
+    validations:
+      required: true
+  - type: textarea
+    id: lyrics
+    attributes:
+      label: Lyrics
+      description: Paste the full lyrics, with a blank line between sections.
+      render: text
+    validations:
+      required: true
