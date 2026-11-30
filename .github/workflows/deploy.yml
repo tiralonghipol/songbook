@@ -36,7 +36,8 @@ jobs:
       - name: Assemble site
         run: |
           mkdir -p _site/songs
-          cp index.html _site/
+          cp index.html sw.js manifest.webmanifest _site/
+          cp -r icons _site/
           cp songs/*.cho songs/index.json _site/songs/
 
       - uses: actions/upload-pages-artifact@v5

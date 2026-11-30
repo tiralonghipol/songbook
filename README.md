@@ -86,6 +86,9 @@ is updated whenever the pull request changes (e.g. after `/lyrics`). Any branch 
 - **Lyrics only:** the ♫ button in a song's header hides the chords, for singing along. Chord-only parts (intros,
   solos, tabs) and the key/capo controls hide too. Each song remembers the setting on the device.
   while it runs, and touching the lyrics pauses it.
+- **Works offline:** after one visit, the app and every song are saved on the device ([sw.js](sw.js)), so it works
+  without signal; the list then says "offline, showing saved songs". When online it always loads the latest songs.
+  With **Add to Home Screen** it opens full screen like an app ([manifest.webmanifest](manifest.webmanifest)).
 - **Library:** columns Song · Artist · Lang · Added. Tap a column to sort by it, and tap again to reverse (dates start with
   the newest); the choice is remembered on the device. Search covers title, artist and lyrics, with tag filters from
   `{tags: norsk}` / `{tags: english}`. "Added" is the date of the commit that first added the song file
