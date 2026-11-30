@@ -1,0 +1,67 @@
+# Comments a preview link on every pull request that adds or changes a song, so it can be checked
+# on a phone in the real song view (key, capo, autoscroll…) before merging. The link points at the
+# pull request's latest commit; the comment is updated whenever the pull request changes.
+name: Song preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths: ["songs/**"]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: song-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  comment:
+    # Pull requests from forks get a read-only token, so they can't be commented on from here.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post or update the preview comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          OWNER="${GITHUB_REPOSITORY%%/*}"
+          NAME="${GITHUB_REPOSITORY#*/}"
+          SITE="https://${OWNER}.github.io/${NAME}"
+          MARKER='<!-- song-preview -->'
+
+          # Songs this pull request adds or changes (removed files can't be previewed)
+          FILES=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate \
+            --jq '.[] | select(.status != "removed") | select(.filename | test("^songs/[^/]+\\.(cho|chordpro|crd|pro)$")) | .filename')
+
+          {
+            echo "$MARKER"
+            echo "### 🎸 Preview"
+            if [ -z "$FILES" ]; then
+              echo "No songs to preview in this pull request."
+            else
+              echo "Open on your phone to check the song in the real song view before merging:"
+              echo
+              while IFS= read -r f; do
+                file="${f#songs/}"
+                # the song's {title:}, read from the pull request's commit
+                title=$(gh api "repos/$GITHUB_REPOSITORY/contents/$f?ref=$SHA" -H "Accept: application/vnd.github.raw" \
+                  | sed -n 's/^{\s*\(title\|t\)\s*:\s*\(.*\)}\s*$/\2/p' | head -1 | tr -d '[]()')
+                echo "- **[${title:-$file}](${SITE}/#/preview/${SHA}/${file})**"
+              done <<< "$FILES"
+            fi
+            echo
+            echo "<sub>Updated for ${SHA:0:7}.</sub>"
+          } > "$RUNNER_TEMP/body.md"
+
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -1)
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -F body=@"$RUNNER_TEMP/body.md" > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/body.md" > /dev/null
+          fi
