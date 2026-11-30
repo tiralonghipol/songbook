@@ -85,7 +85,7 @@
   .lyrics-only .sheet .c, .lyrics-only .chordrow, .lyrics-only .tab, .lyrics-only .nolyrics,
   .lyrics-only .toolbar .grp.chords { display: none; }
   .lyrics-only .ln.has-chords { margin-top: 0; }
-  .lyrics-only .seg.empty { display: none; }   /* spots that only held a chord */
+  .lyrics-only .seg.chord-only { display: none; }   /* spots that only held a chord */
   .ref { display: flex; align-items: baseline; gap: .6em; width: 100%; margin: 0 0 1em; padding: 6px 10px;
     font: inherit; font-size: .85em; text-align: left; color: var(--text); cursor: pointer;
     background: none; border: 1px dashed var(--line); border-left: 3px solid var(--muted); border-radius: 0 8px 8px 0; }
@@ -272,7 +272,7 @@ function renderSheet(text, shift, key) {
       const words = s.l.match(/\S*\s*/g).filter(Boolean);
       if (!words.length) words.push("");
       words.forEach((w, i) => {
-        out += `<span class="seg${w.trim() ? "" : " empty"}"><span class="c">${i === 0 ? (esc(chord) || "&nbsp;") : "&nbsp;"}</span><span class="l">${esc(w) || "&nbsp;"}</span></span>`;
+        out += `<span class="seg${w.trim() ? "" : " chord-only"}"><span class="c">${i === 0 ? (esc(chord) || "&nbsp;") : "&nbsp;"}</span><span class="l">${esc(w) || "&nbsp;"}</span></span>`;
       });
     }
     html += `<div class="ln has-chords">${out}</div>`;

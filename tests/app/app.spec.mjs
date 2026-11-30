@@ -123,6 +123,11 @@ test.describe("song page", () => {
       await page.goto(`${SITE}#/song/${encodeURIComponent(s.file)}`);
       await expect(page.locator("h1")).toContainText(title(s));
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), s.file).toBe(true);
+      // every chord sits right above its word: no chord + word pair taller than ~3 lines of text
+      // (a style leaking onto chords once pushed trailing chords far above their line)
+      const tallest = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll(".seg")].map(e => e.getBoundingClientRect().height)));
+      const size = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".sheet")).fontSize));
+      expect(tallest, `${s.file}: a chord/word box is ${tallest}px tall`).toBeLessThan(size * 3);
     }
   });
 
