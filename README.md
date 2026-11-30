@@ -22,8 +22,8 @@ look-alike letters from another alphabet. Pushes to `main` are published to GitH
 One-time setup: repo **Settings → Pages → Source: GitHub Actions**.
 
 `main` is protected by the "Protect main" ruleset. Every change goes through a pull request and needs a review from
-the owner ([CODEOWNERS](.github/CODEOWNERS)). This includes songs added from the phone: **Save to GitHub** opens GitHub,
-which offers to create a branch and start a pull request.
+the owner ([CODEOWNERS](.github/CODEOWNERS)). Songs can't be edited on the site itself: new songs come in
+through **🎵 Request** and changes through **✎** on a song, and a bot turns each request into a pull request.
 
 ## Song requests
 
@@ -87,8 +87,10 @@ is updated whenever the pull request changes (e.g. after `/lyrics`). Any branch 
   the newest); the choice is remembered on the device. Search covers title, artist and lyrics, with tag filters from
   `{tags: norsk}` / `{tags: english}`. "Added" is the date of the commit that first added the song file
   (`build-index.mjs` reads it from git, so the build checks out the full history).
-- **Editing:** ✎ opens a ChordPro editor for an existing song with a live preview. Drafts can be kept on the phone (localStorage)
-  until they're published through a pull request.
+- **Changes:** ✎ on a song opens a **✏️ Change a song** issue with the song filled in. Describe the change (a chord,
+  the capo, corrected lines…) and [song-change.yml](.github/workflows/song-change.yml) makes just that change in a
+  pull request for review. Your own requests start right away; other people's need the `approved` label. The site
+  has no editor of its own.
 
 ### Song format
 
