@@ -172,8 +172,9 @@ jobs:
             2. Find its file in songs/ (`ls songs`, and compare against each file's {title}, ignoring case
                and accents). If there's no such song, comment on the issue that it isn't in the songbook
                and that 🎵 Request in the app adds new songs, then stop.
-            3. If an open pull request already adds lyrics to this song (`gh pr list --state open`),
-               comment with its link and stop.
+            3. If an open pull request already adds lyrics to this song (`gh pr list --state open`), it's a
+               duplicate: add the label with `gh issue edit ${{ github.event.issue.number }} --add-label duplicate`,
+               comment with its link, leave the issue open, and stop.
             4. Check whether the song already has lyrics. It does if its sections contain sung words,
                not just chord-only lines and notes, and there's no "Lyrics needed" note. If it already
                has lyrics, comment on the issue that the song already has lyrics and nothing was changed,
@@ -209,5 +210,5 @@ jobs:
                unsure about, and add "Closes #${{ github.event.issue.number }}".
             10. Comment on the issue with a short note and the pull request link.
           claude_args: |
-            --allowedTools "Read,Edit(songs/**),Glob,Grep,WebSearch,WebFetch,Bash(ls:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr list:*),Bash(gh pr create:*),Bash(git checkout:*),Bash(git status:*),Bash(git diff:*),Bash(git add songs/:*),Bash(git commit:*),Bash(git push:*),Bash(node build-index.mjs),Bash(rm songs/index.json)"
+            --allowedTools "Read,Edit(songs/**),Glob,Grep,WebSearch,WebFetch,Bash(ls:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh issue edit:*),Bash(gh pr list:*),Bash(gh pr create:*),Bash(git checkout:*),Bash(git status:*),Bash(git diff:*),Bash(git add songs/:*),Bash(git commit:*),Bash(git push:*),Bash(node build-index.mjs),Bash(rm songs/index.json)"
             --disallowedTools "Edit(.github/**)"
