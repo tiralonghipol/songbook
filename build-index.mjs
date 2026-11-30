@@ -3,6 +3,18 @@
 // Run by the Build & deploy workflow; run it yourself with `node build-index.mjs`.
 // Exits with an error (failing the build) if a song is broken.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+
+// When a song was added: the date of the commit that first added its file (following renames).
+// Songs not committed yet (e.g. while editing locally) get the current time.
+function addedDate(path) {
+  try {
+    const out = execFileSync("git", ["log", "--follow", "--diff-filter=A", "--format=%aI", "--", path],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim().split("\n").pop();
+    if (out) return out;
+  } catch {}
+  return new Date().toISOString();
+}
 
 const dir = "songs";
 // Same chord pattern as index.html
@@ -50,7 +62,7 @@ const songs = files.map(file => {
     const odd = line.match(/[\u0370-\u03FF\u0400-\u04FF]/);
     if (odd) errors.push(`${file}:${i + 1}: non-Latin letter "${odd[0]}" (U+${odd[0].codePointAt(0).toString(16).toUpperCase()})`);
   });
-  return { file, text };
+  return { file, text, added: addedDate(`${dir}/${file}`) };
 });
 
 if (errors.length) {
