@@ -3,8 +3,10 @@
 //
 //   node scripts/chordsheet.mjs < sheet.txt > song.cho
 //   node scripts/chordsheet.mjs --field "Chord sheet" < issue-body.md > song.cho
+//   node scripts/chordsheet.mjs --field "Chord sheet|Song" < issue-body.md > song.cho
 //
-// With --field, the input is a GitHub issue-form body and only that field is converted.
+// With --field, the input is a GitHub issue-form body and only that field is converted
+// ("A|B": the first of those fields that has text, for forms that name it differently).
 // Prints nothing when the text doesn't look like a chord sheet (e.g. plain lyrics), so callers can
 // tell the two apart. Lyrics are never added or changed: the words are exactly what was pasted.
 import { readFileSync } from "node:fs";
@@ -106,6 +108,6 @@ export function issueField(body, label) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   let text = readFileSync(0, "utf8");
   const f = process.argv.indexOf("--field");
-  if (f > 0) text = issueField(text, process.argv[f + 1]);
+  if (f > 0) text = process.argv[f + 1].split("|").map(label => issueField(text, label)).find(Boolean) || "";
   process.stdout.write(convert(text));
 }

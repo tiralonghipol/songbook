@@ -51,8 +51,15 @@ npm test
 
 ## Song requests
 
-Anyone can tap **🎵 Request** in the app, or **Request "…"** when a search finds nothing. This opens a short GitHub issue
-form ([song-request.yml](.github/ISSUE_TEMPLATE/song-request.yml)) asking for title, artist, language, and optionally lyrics and a link. Requesters need a GitHub account.
+Anyone with a GitHub account can ask for a song. **🎵 Request** in the app opens GitHub's form picker; **Request "…"**,
+shown when a search finds nothing, opens the request form with that title filled in. Two forms add songs:
+
+- **🎵 Song request** ([song-request.yml](.github/ISSUE_TEMPLATE/song-request.yml)): title, artist, language, and
+  optionally lyrics, a chord sheet and a link.
+- **📋 Paste a song** ([paste-song.yml](.github/ISSUE_TEMPLATE/paste-song.yml)): one box for the whole song copied in one
+  go (title and artist at the top, then chords and lyrics). The bot works out the title and artist (spelling checked),
+  language, key and capo, and leaves lines like "Chords by…" or "Tuning" out of the song.
+
 The **Song bot** ([.github/workflows/song-bot.yml](.github/workflows/song-bot.yml)) then runs
 [Claude Code Action](https://github.com/anthropics/claude-code-action), which researches the chords, writes the
 ChordPro file, checks it with `build-index.mjs` and opens a pull request that closes the issue. The owner reviews it and merges as usual.
