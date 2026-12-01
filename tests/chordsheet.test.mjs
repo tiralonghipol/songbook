@@ -63,3 +63,11 @@ test("reads one field of a GitHub issue form", () => {
   assert.equal(issueField(body, "Notes"), "");
   assert.equal(issueField(body, "Missing"), "");
 });
+
+test("--field takes the first of several form fields that has text (📋 Paste a song uses \"Song\")", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const body = "### Song\n\n```text\nPaper Boats - The Harbour Lights\n\nG        D\nWe folded paper boats\nEm          C\nAnd sent them down the stream\n```\n\n### Notes (optional)\n\n_No response_";
+  const out = spawnSync("node", ["scripts/chordsheet.mjs", "--field", "Chord sheet|Song"], { input: body, encoding: "utf8" }).stdout;
+  assert.match(out, /\[G\]We folded\[D\] paper boats/);
+  assert.match(out, /Paper Boats - The Harbour Lights/);                 // the title line is left for the bot to use
+});

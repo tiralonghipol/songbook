@@ -41,7 +41,7 @@ jobs:
       # The issue text reaches it through an environment variable, never a shell command.
       - name: Convert a pasted chord sheet
         env: { BODY: "${{ github.event.issue.body }}" }
-        run: printf '%s' "$BODY" | node scripts/chordsheet.mjs --field "Chord sheet" > "$RUNNER_TEMP/sheet.cho"
+        run: printf '%s' "$BODY" | node scripts/chordsheet.mjs --field "Chord sheet|Song" > "$RUNNER_TEMP/sheet.cho"
       - uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -54,12 +54,20 @@ jobs:
             Task: add the song requested in issue #${{ github.event.issue.number }} to this ChordPro songbook.
             First read .github/SONG_STYLE.md and follow it throughout. Then:
 
-            1. Read the request with `gh issue view ${{ github.event.issue.number }}`. If its title has no song name, set it
-               with `gh issue edit ${{ github.event.issue.number }} --title "Song request: <title> – <artist>"`.
+            1. Read the request with `gh issue view ${{ github.event.issue.number }}`. It is either a 🎵 Song request form
+               (Song title, Artist, Language… fields) or a 📋 Paste a song form (one "Song" field with the whole song
+               pasted). For a pasted song, work out the title and artist from the text above the song itself (e.g.
+               "Wonderwall - Oasis", "Wonderwall Chords by Oasis", "Oasis – Wonderwall", or a title line then an artist
+               line), and the language from the lyrics; if they can't be worked out, comment asking for them and stop.
+               Lines that aren't part of the song (title/artist, "Chords by…", "Tuning", site names, ratings) are left
+               out of the song; "Capo"/"Key" lines go in the header.
+               If the issue title has no song name, set it with
+               `gh issue edit ${{ github.event.issue.number }} --title "Song request: <title> – <artist>"`.
             2. Verify the title and artist spelling, and check for duplicates (SONG_STYLE.md). Stop on a duplicate.
             3. Write songs/<slug>.cho. If the chord sheet file is not empty, it is the body (keep its chords and the
-               pasted words; add the header, label unlabelled sections, write repeats as references). Otherwise find
-               the chords on the web (or the request's link), and use the lyrics pasted in the issue, if any.
+               pasted words; add the header, label unlabelled sections, write repeats as references). A pasted song
+               with the chords already in [brackets] is used the same way. Otherwise find the chords on the web (or the
+               request's link), and use the lyrics pasted in the issue, if any.
             4. Check with `node build-index.mjs`, fix what it reports, then `rm songs/index.json`.
             5. `git checkout -b song/issue-${{ github.event.issue.number }}`, commit the song (and any {artist:} spelling fixes)
                as "Add <title> by <artist> (closes #${{ github.event.issue.number }})", and push the branch.

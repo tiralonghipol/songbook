@@ -29,7 +29,7 @@ here and it applies to all of them.
 - Prefer a capo over barre-heavy keys when that's how the song is usually played.
 - You may research chords and where they change on the web, for chords only.
 - **A pasted chord sheet:** if `$RUNNER_TEMP/sheet.cho` is not empty, the person pasted a chord sheet
-  (chords above the words). `scripts/chordsheet.mjs` has already converted it to ChordPro with every chord
+  (chords above the words), in a request's Chord sheet field or a 📋 Paste a song form's Song field. `scripts/chordsheet.mjs` has already converted it to ChordPro with every chord
   exactly where it sat. Keep those chords where they are and don't re-place or "improve" them.
 
 ## Sections and repeats

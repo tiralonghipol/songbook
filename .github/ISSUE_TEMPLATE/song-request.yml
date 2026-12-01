@@ -7,6 +7,7 @@ body:
     attributes:
       value: |
         Thanks for the request! Once it's approved, a bot prepares the chord sheet as a pull request, and the owner reviews it before it goes live.
+        Have the whole song copied (title, artist, chords and lyrics)? Use **📋 Paste a song** instead: one box, nothing else to fill in.
   - type: input
     id: song
     attributes:

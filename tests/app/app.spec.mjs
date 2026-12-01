@@ -102,7 +102,7 @@ test.describe("song list", () => {
 
   test("Request links open the GitHub issue form", async ({ page }) => {
     await page.goto(SITE);
-    await expect(page.locator('a[title="Request a song"]')).toHaveAttribute("href", /issues\/new\?template=song-request\.yml/);
+    await expect(page.locator('a[title="Request a song"]')).toHaveAttribute("href", /issues\/new\/choose$/);
     await page.fill("#q", "zzz no such song");
     await expect(page.locator("a.req")).toHaveAttribute("href", /song=zzz\+no\+such\+song/);
   });

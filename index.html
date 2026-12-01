@@ -385,7 +385,9 @@ function sortSongs(list) {
 function viewList() {
   stopScroll();
   $app.classList.remove("song-view");
-  const req = requestUrl("");
+  // The main Request button opens the form picker (🎵 Song request, 📋 Paste a song…); searching for a song that
+  // isn't there links straight to the request form with the title filled in.
+  const req = CONFIG.owner && CONFIG.repo ? `https://github.com/${CONFIG.owner}/${CONFIG.repo}/issues/new/choose` : "";
   $hdr.innerHTML = `<h1>🎸 Songbook</h1>${req ? `<a class="icon-btn" href="${req}" target="_blank" rel="noopener" title="Request a song">🎵 <span class="lbl">Request</span></a>` : ""}${themeBtn()}`;
   bindTheme();
   // Languages first, in a fixed order, then any other tags

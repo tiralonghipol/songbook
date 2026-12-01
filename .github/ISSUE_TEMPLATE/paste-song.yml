@@ -1,0 +1,34 @@
+name: 📋 Paste a song
+description: Paste a whole song at once (title, artist, chords and lyrics); the bot works out the rest
+title: "Song request"
+labels: ["song-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Copy the whole song, e.g. from a chord site, and paste it in one go. The bot finds the title and artist
+        (and checks their spelling), the language, key and capo, and prepares the song as a pull request that
+        the owner reviews before it goes live.
+  - type: textarea
+    id: paste
+    attributes:
+      label: Song
+      description: |
+        Title and artist at the top (e.g. "Wonderwall - Oasis" or "Wonderwall Chords by Oasis"), then the chords
+        and lyrics, with the chords on their own line above the words, or in [brackets] inside them. Keep the
+        spacing as copied.
+      placeholder: |
+        Song title - Artist
+        Capo 2
+
+        [Verse 1]
+        Em7          G
+        The words of the song…
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (optional)
+      description: A link to the version you play along to, a simpler version, anything else
