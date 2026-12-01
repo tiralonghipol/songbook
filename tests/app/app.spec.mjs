@@ -1,6 +1,9 @@
 // End-to-end tests of the songbook app, in Chrome at phone size, against the built site.
 import { test, expect } from "@playwright/test";
 import { SITE, serveSite, songs, meta, watchErrors } from "./helpers.mjs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+const ROOT = "_site";
 
 const CHORD = /^(N\.?C\.?|[A-G][#b]?(?:maj|min|sus|dim|aug|add|m|M|°|\+|\d|\(|\)|#|b|\/|[A-G])*\*?)$/;
 const title = s => meta(s.text, "title") || s.file;
@@ -275,5 +278,67 @@ test.describe("links", () => {
     await expect(page.locator(".empty")).toContainText("Couldn't load this preview");
     await page.goto(`${SITE}#/preview/x/../../evil.js`);
     await expect(page.locator(".empty")).toContainText("isn't valid");
+  });
+});
+
+test.describe("chord diagrams", () => {
+  test("tap a chord to see how to play it; tap elsewhere to close", async ({ page }) => {
+    await page.goto(`${SITE}#/song/let-it-be.cho`);
+    await page.locator(".seg .c", { hasText: /^F$/ }).first().click();
+    const pop = page.locator(".chordpop");
+    await expect(pop).toHaveAttribute("data-chord", "F");
+    await expect(pop.locator("b")).toHaveText("F");
+    await expect(pop.locator("rect.dot")).toHaveCount(1);                    // F is a barre chord
+    await page.locator(".seg .c", { hasText: /^Am$/ }).first().click();       // another chord, through the diagram
+    await expect(pop).toHaveAttribute("data-chord", "Am");
+    await expect(pop.locator("circle.dot")).toHaveCount(3);
+    await expect(pop.locator("circle.open")).toHaveCount(2);                 // open A and high e
+    await page.locator("header h1").click();                                 // anywhere else closes it
+    await expect(pop).toHaveCount(0);
+  });
+
+  test("the diagram follows the key: a transposed chord shows its own shape", async ({ page }) => {
+    await page.goto(`${SITE}#/song/let-it-be.cho`);
+    await page.locator(".grp", { hasText: "key" }).getByRole("button", { name: "+" }).click();   // C → C#/Db
+    const chord = page.locator(".seg .c").first();
+    const name = (await chord.innerText()).trim();
+    expect(name).not.toBe("C");
+    await chord.click();
+    await expect(page.locator(".chordpop b")).toHaveText(name);
+    await expect(page.locator(".chordpop .fr")).toHaveText(/\dfr/);          // a barre chord up the neck
+  });
+
+  test("every chord in the songbook has a diagram that plays the right notes", async ({ page }) => {
+    const chords = [...new Set(readdirSync(join(ROOT, "songs")).filter(f => f.endsWith(".cho"))
+      .flatMap(f => [...readFileSync(join(ROOT, "songs", f), "utf8").matchAll(/\[([A-G][^\]]*)\]/g)].map(m => m[1])))];
+    await page.goto(SITE);
+    const problems = await page.evaluate(chords => {
+      // the notes a shape sounds (standard tuning) vs the notes of the chord it's named after
+      const TUNING = [4, 9, 2, 7, 11, 4];
+      const IV = { "": [0,4,7], m: [0,3,7], "7": [0,4,7,10], m7: [0,3,7,10], maj7: [0,4,7,11], sus4: [0,5,7],
+        sus2: [0,2,7], "5": [0,7], "6": [0,4,7,9], m6: [0,3,7,9], add9: [0,4,7,2], "9": [0,4,7,10,2],
+        m9: [0,3,7,10,2], dim: [0,3,6], dim7: [0,3,6,9], aug: [0,4,8] };
+      const check = (name, frets, quality, bass) => {
+        const p = parseChord(name), q = quality ?? p.quality;
+        const notes = frets.map((f, i) => f == null ? null : (TUNING[i] + f) % 12);
+        const sounded = new Set(notes.filter(n => n != null));
+        const tones = new Set(IV[q].map(i => (p.root + i) % 12));
+        if (bass != null) tones.add(bass);
+        const out = [];
+        if ([...sounded].some(n => !tones.has(n))) out.push("a wrong note");
+        if (IV[q].some(i => (i !== 7 || q === "5") && !sounded.has((p.root + i) % 12))) out.push("a missing note");
+        if (notes.find(n => n != null) !== (bass ?? p.root)) out.push("the wrong bass");
+        return out.length ? `${name} ${JSON.stringify(frets)}: ${out.join(", ")}` : null;
+      };
+      const problems = [];
+      for (const [name, s] of Object.entries(OPEN_SHAPES)) problems.push(check(name, shapeOf(s), null, parseChord(name).bass));
+      for (let r = 0; r < 12; r++) for (const q of Object.keys(BARRES)) {
+        const f = barreShape(r, q);
+        problems.push(f ? check(SHARP[r] + q, f, q, null) : `${SHARP[r] + q}: no shape`);
+      }
+      for (const c of chords) if (!chordShape(c)) problems.push(`${c}: no diagram`);
+      return problems.filter(Boolean);
+    }, chords);
+    expect(problems).toEqual([]);
   });
 });
