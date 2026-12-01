@@ -34,7 +34,15 @@ body:
     id: lyrics
     attributes:
       label: Lyrics
-      description: Paste the lyrics if you have them. Without lyrics, the bot adds the chords for each section and leaves the lyrics to fill in.
+      description: Paste the lyrics if you have them (not needed if you paste a chord sheet below). Without lyrics or a sheet, the bot adds the chords for each section and leaves the lyrics to fill in.
+      render: text
+  - type: textarea
+    id: sheet
+    attributes:
+      label: Chord sheet
+      description: |
+        Optional. Paste a chord sheet with the chords on their own line above the words (e.g. copied from
+        Ultimate Guitar). Each chord is kept exactly on the syllable it sits above. Keep the spacing as copied.
       render: text
   - type: input
     id: link
