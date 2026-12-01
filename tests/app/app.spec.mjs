@@ -297,6 +297,17 @@ test.describe("chord diagrams", () => {
     await expect(pop).toHaveCount(0);
   });
 
+  test("chords in a chord-only row (intro, solo, x2) open their diagram too", async ({ page }) => {
+    const song = songs.find(s => /^\s*\[[A-G][^\]]*\](\s*\[[A-G][^\]]*\])+\s*(x\d+)?\s*$/m.test(readFileSync(join(ROOT, "songs", s.file), "utf8")));
+    await page.goto(`${SITE}#/song/${song.file}`);
+    const chord = page.locator(".chordrow b").first();
+    const name = (await chord.innerText()).trim();
+    await chord.click();
+    await expect(page.locator(".chordpop")).toHaveAttribute("data-chord", name);
+    await page.locator(".chordrow b").nth(1).click();                         // the next one in the same row
+    await expect(page.locator(".chordpop")).toHaveAttribute("data-chord", (await page.locator(".chordrow b").nth(1).innerText()).trim());
+  });
+
   test("the diagram follows the key: a transposed chord shows its own shape", async ({ page }) => {
     await page.goto(`${SITE}#/song/let-it-be.cho`);
     await page.locator(".grp", { hasText: "key" }).getByRole("button", { name: "+" }).click();   // C → C#/Db
