@@ -195,6 +195,26 @@ test.describe("song page", () => {
     expect(await chordsVisible()).toBe(true);
   });
 
+  test("share opens the phone's share sheet with a link to the song", async ({ page }) => {
+    await page.addInitScript(() => { navigator.share = data => { window.shared = data; return Promise.resolve(); }; });
+    await page.goto(`${SITE}#/song/kan-du-laere-meg.cho`);
+    await page.click("#share");
+    const shared = await page.evaluate(() => window.shared);
+    expect(shared.title).toBe("Kan du lære mæ? - Kristian Kristensen");
+    expect(shared.url).toBe(`${SITE}#/song/kan-du-laere-meg.cho`);
+    await page.goto(shared.url);                                   // the link opens that song
+    await expect(page.locator("header h1")).toContainText("Kan du lære mæ?");
+  });
+
+  test("share copies the link where there's no share sheet", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(SITE).origin });
+    await page.addInitScript(() => { delete Navigator.prototype.share; });
+    await page.goto(`${SITE}#/song/kan-du-laere-meg.cho`);
+    await page.click("#share");
+    await expect(page.locator(".toast")).toHaveText("Link copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${SITE}#/song/kan-du-laere-meg.cho`);
+  });
+
   test("✎ opens a Change a song issue", async ({ page }) => {
     await page.goto(`${SITE}#/song/kan-du-laere-meg.cho`);
     const href = await page.locator('a[title="Request a change"]').getAttribute("href");
