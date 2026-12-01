@@ -30,6 +30,8 @@ through **🎵 Request** and changes through **✎** on a song, and a bot turns 
 Every pull request (and every publish) runs them as part of the **Build & deploy** check; a failing test blocks
 the merge. A report with screenshots is attached to the run when something fails.
 
+- **Chord-sheet converter** ([tests/chordsheet.test.mjs](tests/chordsheet.test.mjs)): chords land on the right syllable,
+  sections/capo/tabs, words unchanged, plain lyrics not mistaken for a sheet.
 - **Song check** ([tests/checks.test.mjs](tests/checks.test.mjs)): `build-index.mjs` accepts good songs and rejects
   each kind of mistake: labels written as chords, repeated sections, doubled words, missing apostrophes, an artist
   spelled two ways, duplicate songs…
@@ -66,6 +68,17 @@ ChordPro file, checks it with `build-index.mjs` and opens a pull request that cl
 - One-time setup: add a repository secret (Settings → Secrets and variables → Actions):
   either `CLAUDE_CODE_OAUTH_TOKEN` (run `claude setup-token` with a Claude Pro/Max account) or `ANTHROPIC_API_KEY`.
   Then create the labels `song-request`, `approved` and `add-lyrics`.
+
+### Chord sheets and links
+
+- **Pasting a chord sheet:** the request form, the ✏️ change form and `/lyrics` accept a pasted chord sheet with chords
+  on their own line above the words, as copied from Ultimate Guitar and most chord sites.
+  [scripts/chordsheet.mjs](scripts/chordsheet.mjs) converts it to ChordPro before the bot runs, keeping every chord
+  exactly on the syllable it sat above, plus sections (`[Verse 1]`, `[Chorus]`…), chord-only lines, capo, key and tabs.
+  The bot then adds the header, labels and repeat links without moving any chord.
+- **Correcting a song with a link:** the ✏️ change form has a **Link** field. The bot uses that page for the chords only
+  (key, capo, which chords and where they change), never its lyrics.
+- Lyrics still only ever come from what a person pastes, never from a website.
 
 ### Spelling
 

@@ -37,8 +37,8 @@ jobs:
       - name: Assemble site
         run: sh scripts/assemble-site.sh
 
-      - name: Test the song check
-        run: node --test tests/checks.test.mjs
+      - name: Test the song check and the chord-sheet converter
+        run: node --test tests/checks.test.mjs tests/chordsheet.test.mjs
 
       - name: Install the test browser
         run: |
