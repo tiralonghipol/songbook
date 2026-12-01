@@ -27,7 +27,7 @@ body:
       label: Language
       options:
         - english
-        - norsk
+        - norwegian
         - italian
         - spanish
         - french

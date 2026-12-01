@@ -28,7 +28,7 @@ const MISSING_APOSTROPHE = Object.fromEntries(
    "youve:you've youll:you'll theyre:they're theyve:they've thats:that's whats:what's whos:who's whyd:why'd " +
    "yall:y'all everythings:everything's couldve:could've wouldve:would've shouldve:should've").split(" ").map(p => p.split(":")));
 // Languages a song can be tagged with (same list as index.html, scripts/spelling.py and the request form)
-const LANGUAGES = ["english", "norsk", "italian", "spanish", "french"];
+const LANGUAGES = ["english", "norwegian", "italian", "spanish", "french"];
 const songs = files.map(file => {
   const text = readFileSync(`${dir}/${file}`, "utf8");
   // Every song is tagged with exactly one language, e.g. {tags: french}

@@ -13,7 +13,7 @@ here and it applies to all of them.
   {artist: …}
   {key: …}          the key of the chords as written
   {capo: N}         only if a capo is used; the chords are the shapes played with it
-  {tags: english}   exactly one language: english, norsk, italian, spanish or french
+  {tags: english}   exactly one language: english, norwegian, italian, spanish or french
   ```
 - The language tag is the language the song is sung in. If the request's Language field doesn't match the lyrics
   (e.g. "english" for a French song), use the lyrics' language and say so in the pull request.

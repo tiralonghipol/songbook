@@ -333,9 +333,9 @@ function bindTheme() { document.getElementById("theme").onclick = () => {
   const light = document.documentElement.classList.toggle("light"); store.set("theme", light ? "light" : "dark"); }; }
 
 // Languages a song can be tagged with (same list as build-index.mjs, scripts/spelling.py and the request form)
-const LANGUAGES = { english: "EN", norsk: "NO", italian: "IT", spanish: "ES", french: "FR" };
+const LANGUAGES = { english: "EN", norwegian: "NO", italian: "IT", spanish: "ES", french: "FR" };
 // Language filter buttons show a flag (the full name is in the tooltip and for screen readers)
-const FLAGS = { english: "🇬🇧", norsk: "🇳🇴", italian: "🇮🇹", spanish: "🇪🇸", french: "🇫🇷" };
+const FLAGS = { english: "🇬🇧", norwegian: "🇳🇴", italian: "🇮🇹", spanish: "🇪🇸", french: "🇫🇷" };
 function language(s) { return s.meta.tags.find(t => t in LANGUAGES) || ""; }
 function langCode(s) { return LANGUAGES[language(s)] || ""; }
 // Drafts (only on this phone) count as added now.

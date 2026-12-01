@@ -37,7 +37,7 @@ test("ad-libs aren't doubled words", () => passes({ "a.cho": song("[G]nananana o
 
 test("missing apostrophes in English", () => fails({ "a.cho": song("[G]I dont know, Ive been") }, /"dont" → "don't"/));
 test("Norwegian songs skip the apostrophe check", () =>
-  passes({ "a.cho": song("[G]im dont æ e her", "{title: N}\n{artist: X}\n{tags: norsk}") }));
+  passes({ "a.cho": song("[G]im dont æ e her", "{title: N}\n{artist: X}\n{tags: norwegian}") }));
 
 test("songs in Italian, Spanish and French", () => passes({
   "a.cho": song("[G]Ti amo, l'amore", "{title: A}\n{artist: X}\n{tags: italian}"),

@@ -22,7 +22,7 @@ SLANG = set('''gonna wanna gotta kinda sorta outta lotta gimme lemme dunno ya ye
 uh huh hmm mmm hey whoa woah na la da doo dee yo cuz cos coz ain't y'all 'cause cause tho thru alright okay ok
 mama papa babe baby em 'em ol' ma'am'''.split())
 
-# Song language tag → dictionary. Norwegian has no dictionary here, so norsk songs are skipped.
+# Song language tag → dictionary. There is no Norwegian dictionary here, so norwegian songs are skipped.
 DICTIONARIES = {'english': 'en', 'italian': 'it', 'spanish': 'es', 'french': 'fr'}
 checkers = {}
 def checker(lang):
@@ -44,7 +44,7 @@ def changed_lines():
             line += 1
 
 def dictionary(file):
-    """The dictionary for the song's language tag, or None to skip it (norsk, no tag, deleted file)"""
+    """The dictionary for the song's language tag, or None to skip it (norwegian, no tag, deleted file)"""
     try: text = Path(file).read_text()
     except FileNotFoundError: return None
     tags = [t.strip().lower() for m in re.finditer(r'^\{\s*tags?\s*:([^}]*)\}', text, re.I | re.M) for t in m.group(1).split(',')]
