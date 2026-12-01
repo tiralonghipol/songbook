@@ -36,7 +36,7 @@
     min-width: 40px; height: 40px; padding: 0 10px; cursor: pointer; display: inline-flex;
     align-items: center; justify-content: center; gap: 6px; }
   .icon-btn.on { border-color: var(--accent); color: var(--accent); }
-  .seg .c:not(:empty) { cursor: pointer; }
+  .seg .c:not(:empty), .chordrow b { cursor: pointer; }
   .chordpop { position: absolute; z-index: 15; background: var(--surface); border: 1px solid var(--accent);
     border-radius: 12px; padding: 8px 10px 6px; box-shadow: 0 6px 20px rgba(0,0,0,.35); text-align: center;
     pointer-events: none; }                    /* taps go through: to a chord under it, or anywhere to close */
@@ -783,7 +783,7 @@ function route() {
 // another chord, or change page to close it.
 function closeChord() { document.querySelector(".chordpop")?.remove(); }
 document.addEventListener("click", e => {
-  const c = e.target.closest(".seg .c");
+  const c = e.target.closest(".seg .c, .chordrow b");   // above the words, or in a chord-only row
   const open = document.querySelector(".chordpop");
   const name = c?.textContent.trim();
   if (!name || open?.dataset.chord === name && open.dataset.for === String(c.getBoundingClientRect().top + scrollY)) return closeChord();
