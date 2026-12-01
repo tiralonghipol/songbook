@@ -35,6 +35,8 @@ the merge. A report with screenshots is attached to the run when something fails
 - **Song check** ([tests/checks.test.mjs](tests/checks.test.mjs)): `build-index.mjs` accepts good songs and rejects
   each kind of mistake: labels written as chords, repeated sections, doubled words, missing apostrophes, an artist
   spelled two ways, duplicate songs…
+- **Language check** ([tests/spelling.test.mjs](tests/spelling.test.mjs)): the review warns when lyrics don't match
+  the language tag, and stays quiet when they do.
 - **App** ([tests/app/](tests/app)): the built site in Chrome at phone size: song list, search, sorting, tags,
   Request/✎ links, key and capo, chorus links, lyrics only, pull request previews, old/broken links, every song
   opening without errors or sideways scrolling, two columns on wide screens, and working offline.
@@ -99,6 +101,10 @@ ChordPro file, checks it with `build-index.mjs` and opens a pull request that cl
 - **Every pull request** is checked, however the song got there (bot, phone, editing on GitHub):
   - the build fails on clear typos: a word doubled by copy-paste ("lipsticklipstick") or an English contraction
     without its apostrophe ("dont", "Ive");
+  - the review comment warns when the lyrics look like another language than the song's tag (e.g. tagged
+    `english` but French): it looks the words up in the English, Italian, Spanish and French dictionaries and
+    suggests the tag that fits. A song tagged `norwegian` is flagged only if it clearly looks like another language.
+    It's a warning, not a failure; that song's spelling list waits until the tag matches;
   - the review comment lists possible misspellings in the changed lyrics with a suggestion ("recieve → receive?"),
     also shown next to the line in "Files changed". Slang, names and ad-libs are skipped. If a flagged word is
     correct, add it to [`.github/spelling-words.txt`](.github/spelling-words.txt).

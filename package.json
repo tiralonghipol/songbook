@@ -4,8 +4,8 @@
   "description": "Guitar songbook: chords and lyrics, made for reading on a phone.",
   "scripts": {
     "build": "node build-index.mjs",
-    "test": "node --test tests/checks.test.mjs tests/chordsheet.test.mjs && playwright test",
-    "test:checks": "node --test tests/checks.test.mjs tests/chordsheet.test.mjs",
+    "test": "node --test tests/checks.test.mjs tests/chordsheet.test.mjs tests/spelling.test.mjs && playwright test",
+    "test:checks": "node --test tests/checks.test.mjs tests/chordsheet.test.mjs tests/spelling.test.mjs",
     "test:app": "playwright test"
   },
   "devDependencies": {
