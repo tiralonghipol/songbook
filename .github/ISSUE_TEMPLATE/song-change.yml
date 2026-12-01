@@ -28,7 +28,7 @@ body:
       label: What should change?
       description: |
         Be specific, e.g. "Verse 2, line 1: the chord on 'home' should be G", "add capo 2",
-        "the bridge comes after the second chorus", "tag it norsk", or "use the chords from the link".
+        "the bridge comes after the second chorus", "tag it norwegian", or "use the chords from the link".
     validations:
       required: true
   - type: input

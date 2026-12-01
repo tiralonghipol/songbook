@@ -2,7 +2,7 @@
 
 Clear typos (words doubled by copy-paste, missing apostrophes) already fail the build in
 build-index.mjs. This script is the softer second pass: it looks up every word on the changed lines
-of English songs in a dictionary and lists the unknown ones with a suggestion. It never fails;
+of English, Italian, Spanish and French songs in that language's dictionary and lists the unknown ones with a suggestion. It never fails;
 lyrics are full of slang, names and ad-libs, so a person decides.
 
 Usage: python3 scripts/spelling.py <base-ref> <markdown-out>
@@ -22,7 +22,12 @@ SLANG = set('''gonna wanna gotta kinda sorta outta lotta gimme lemme dunno ya ye
 uh huh hmm mmm hey whoa woah na la da doo dee yo cuz cos coz ain't y'all 'cause cause tho thru alright okay ok
 mama papa babe baby em 'em ol' ma'am'''.split())
 
-sp = SpellChecker()
+# Song language tag → dictionary. There is no Norwegian dictionary here, so norwegian songs are skipped.
+DICTIONARIES = {'english': 'en', 'italian': 'it', 'spanish': 'es', 'french': 'fr'}
+checkers = {}
+def checker(lang):
+    if lang not in checkers: checkers[lang] = SpellChecker(language=lang)
+    return checkers[lang]
 
 def changed_lines():
     """(file, line number, text) for lines this pull request adds to songs/*.cho"""
@@ -38,34 +43,47 @@ def changed_lines():
             yield file, line, row[1:]
             line += 1
 
-def is_norsk(file):
-    try: return bool(re.search(r'^\{\s*tags?\s*:[^}]*\bnorsk\b', Path(file).read_text(), re.I | re.M))
-    except FileNotFoundError: return True
+def dictionary(file):
+    """The dictionary for the song's language tag, or None to skip it (norwegian, no tag, deleted file)"""
+    try: text = Path(file).read_text()
+    except FileNotFoundError: return None
+    tags = [t.strip().lower() for m in re.finditer(r'^\{\s*tags?\s*:([^}]*)\}', text, re.I | re.M) for t in m.group(1).split(',')]
+    return next((DICTIONARIES[t] for t in tags if t in DICTIONARIES), None)
 
-def suspicious(word, at_line_start):
+def suspicious(word, at_line_start, lang):
+    sp = checker(lang)
     w = word.lower().replace("’", "'").strip("'")
-    if len(w) < 3 or w in SLANG or w in allow: return False
+    if len(w) < 3 or w in allow: return False
+    if lang == 'en' and w in SLANG: return False
     if re.search(r'([aeiouyh])\1\1', w): return False             # sung stretches: "ooooh", "yeahhh"
     if word[0].isupper() and not at_line_start: return False         # names: "Georgie", "Serengeti"
     if word.isupper() and len(word) <= 4: return False               # "USA", "KKK"
-    if w.endswith("in") and not sp.unknown([w + 'g']): return False  # "tryin'", "drivin"
+    if lang == 'en' and w.endswith("in") and not sp.unknown([w + 'g']): return False  # "tryin'", "drivin"
     if not sp.unknown([w]): return False
     if w.endswith("'s") and not sp.unknown([w[:-2]]): return False   # "Jimmy's"
     return True
 
+def parts(token, lang):
+    """Hyphenated words are checked part by part. In Italian, Spanish and French an apostrophe joins
+    two words ("j'en", "n'est", "l'amore", "d'l'amour"), so those are checked part by part too."""
+    for part in token.split('-'):
+        yield from (re.split(r"['’]", part) if lang != 'en' else [part])
+
 findings = []
-norsk = {}
+dicts = {}
 for file, n, text in changed_lines():
-    if text.lstrip().startswith('{') or norsk.setdefault(file, is_norsk(file)):
+    lang = dicts.setdefault(file, dictionary(file))
+    if text.lstrip().startswith('{') or not lang:
         continue
     lyric = re.sub(r'\[[^\]]*\]', '', text)
-    for i, m in enumerate(re.finditer(r"[A-Za-z][A-Za-z'’-]*", lyric)):
+    # letters include accents (è, ñ, ç…)
+    for i, m in enumerate(re.finditer(r"[^\W\d_](?:[^\W\d_]|['’-])*", lyric)):
         token = m.group(0)
         if '-' in token and min(len(p) for p in token.split('-')) <= 2:
             continue                                                  # stretched singing: "ti-i-i-ime"
-        for part in token.split('-'):
-            if part and suspicious(part, i == 0):
-                guess = sp.correction(part.lower().replace("’", "'").strip("'"))
+        for part in parts(token, lang):
+            if part and suspicious(part, i == 0, lang):
+                guess = checker(lang).correction(part.lower().replace("’", "'").strip("'"))
                 findings.append((file, n, part, guess if guess and guess != part.lower() else None))
 
 for file, n, word, guess in findings:

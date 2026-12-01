@@ -27,10 +27,17 @@ const MISSING_APOSTROPHE = Object.fromEntries(
    "havent:haven't couldnt:couldn't wouldnt:wouldn't shouldnt:shouldn't aint:ain't im:I'm ive:I've youre:you're " +
    "youve:you've youll:you'll theyre:they're theyve:they've thats:that's whats:what's whos:who's whyd:why'd " +
    "yall:y'all everythings:everything's couldve:could've wouldve:would've shouldve:should've").split(" ").map(p => p.split(":")));
+// Languages a song can be tagged with (same list as index.html, scripts/spelling.py and the request form)
+const LANGUAGES = ["english", "norwegian", "italian", "spanish", "french"];
 const songs = files.map(file => {
   const text = readFileSync(`${dir}/${file}`, "utf8");
-  // Lyrics count as English unless the song is tagged norsk
-  const english = !/^\{\s*tags?\s*:[^}]*\bnorsk\b/im.test(text);
+  // Every song is tagged with exactly one language, e.g. {tags: french}
+  const tags = [...text.matchAll(/^\{\s*tags?\s*:([^}]*)\}/gim)].flatMap(m => m[1].split(",").map(t => t.trim().toLowerCase()));
+  const langs = tags.filter(t => LANGUAGES.includes(t));
+  if (langs.length !== 1) errors.push(`${file}: needs exactly one language tag (${LANGUAGES.join(", ")}), e.g. {tags: english}` +
+    (langs.length ? ` — it has ${langs.join(", ")}` : ""));
+  // The English-only checks (missing apostrophes) run on English songs
+  const english = langs[0] === "english";
   if (!/^\{\s*(title|t)\s*:\s*\S/m.test(text)) errors.push(`${file}: missing {title: ...}`);
   // every {start_of_x} needs a matching {end_of_x} before the next section starts
   let open = null;

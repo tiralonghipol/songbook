@@ -13,8 +13,10 @@ here and it applies to all of them.
   {artist: …}
   {key: …}          the key of the chords as written
   {capo: N}         only if a capo is used; the chords are the shapes played with it
-  {tags: english}   or {tags: norsk}
+  {tags: english}   exactly one language: english, norwegian, italian, spanish or french
   ```
+- The language tag is the language the song is sung in. If the request's Language field doesn't match the lyrics
+  (e.g. "english" for a French song), use the lyrics' language and say so in the pull request.
 - Before writing a title or artist, verify the official spelling on the web (artist's site, Wikipedia,
   Spotify…), e.g. "Shut Up!" not "Shut Up", "Kristian Kristensen" not "Kristian Kristiansen". If the artist is
   already in the songbook (`grep -h "^{artist:" songs/*.cho | sort -u`), use one spelling everywhere.
@@ -45,7 +47,7 @@ here and it applies to all of them.
   comment. **Never** copy lyrics from a website (including a link in the issue) or write them from memory.
 - Use the words as given: don't add, remove, reorder or translate lines, and never change slang, dialect or
   ad-libs ("gonna", "tryin'", "æ", "ooh").
-- Do fix plain typos: misspelled words, words doubled by copy-paste ("lipsticklipstick"), missing apostrophes
+- Do fix plain typos (in the song's own language): misspelled words, words doubled by copy-paste ("lipsticklipstick"), missing apostrophes
   ("dont" → "don't"). List every correction in the pull request.
 - A song with no lyrics yet: chord-only lines per section, plus
   `{c: Lyrics needed — comment /lyrics on the pull request with the lyrics}` under the header.

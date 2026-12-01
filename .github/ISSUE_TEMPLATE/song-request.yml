@@ -27,7 +27,10 @@ body:
       label: Language
       options:
         - english
-        - norsk
+        - norwegian
+        - italian
+        - spanish
+        - french
     validations:
       required: true
   - type: textarea

@@ -44,10 +44,19 @@ test.describe("song list", () => {
 
   test("filters by tag", async ({ page }) => {
     await page.goto(SITE);
-    await page.click(".tag[data-t=norsk]");
-    const norsk = songs.filter(s => /\{tags:[^}]*norsk/.test(s.text)).length;
-    await expect(page.locator(".songs li")).toHaveCount(norsk);
+    await page.click(".tag[data-t=norwegian]");
+    const norwegian = songs.filter(s => /\{tags:[^}]*norwegian/.test(s.text)).length;
+    await expect(page.locator(".songs li")).toHaveCount(norwegian);
     for (const lang of await page.locator(".songs .l").allInnerTexts()) expect(lang).toBe("NO");
+    await expect(page.locator(".tag[data-t=norwegian]")).toHaveText("🇳🇴");      // languages show as flags
+    await expect(page.locator(".tag[data-t=norwegian]")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("every song shows its language", async ({ page }) => {
+    await page.goto(SITE);
+    const codes = await page.locator(".songs .l").allInnerTexts();
+    expect(codes).toHaveLength(songs.length);
+    for (const code of codes) expect(["EN", "NO", "IT", "ES", "FR"]).toContain(code);
   });
 
   test("artists view: expandable artists, without leaving the list", async ({ page }) => {

@@ -131,7 +131,7 @@ is updated whenever the pull request changes (e.g. after `/lyrics`). Any branch 
   With **Add to Home Screen** it opens full screen like an app ([manifest.webmanifest](manifest.webmanifest)).
 - **Library:** columns Song · Artist · Lang · Added. Tap a column to sort by it, and tap again to reverse (dates start with
   the newest); the choice is remembered on the device. Search covers title, artist and lyrics, with tag filters from
-  `{tags: norsk}` / `{tags: english}`. "Added" is the date of the commit that first added the song file
+  the language tags, shown as flags (`english`, `norwegian`, `italian`, `spanish`, `french`; shown as EN, NO, IT, ES, FR). "Added" is the date of the commit that first added the song file
   (`build-index.mjs` reads it from git, so the build checks out the full history).
 - **Artists view:** the **Songs / Artists** switch above the list groups songs by artist. Tap an artist to expand their
   songs right there, and tap again to close. Artists sort by name, number of songs, language or most recently added.
