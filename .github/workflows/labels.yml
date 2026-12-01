@@ -1,0 +1,31 @@
+# Creates or updates the labels in .github/labels.yml, so a fresh copy of the repo gets them too.
+# Runs when that file changes on main, or by hand (Actions → Labels → Run workflow). Never deletes a label.
+name: Labels
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/labels.yml, .github/workflows/labels.yml]
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create or update labels
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          yq -o=json -I=0 '.[]' .github/labels.yml | while read -r label; do
+            name=$(jq -r .name <<<"$label"); color=$(jq -r .color <<<"$label"); desc=$(jq -r .description <<<"$label")
+            path="repos/$GITHUB_REPOSITORY/labels/$(jq -rn --arg n "$name" '$n|@uri')"
+            if gh api "$path" --silent 2>/dev/null; then
+              gh api -X PATCH "$path" -f color="$color" -f description="$desc" --silent && echo "updated $name"
+            else
+              gh api -X POST "repos/$GITHUB_REPOSITORY/labels" -f name="$name" -f color="$color" -f description="$desc" \
+                --silent && echo "created $name"
+            fi
+          done

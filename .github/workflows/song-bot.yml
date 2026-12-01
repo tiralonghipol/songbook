@@ -1,0 +1,237 @@
+# Song bot: turns song issues and /lyrics comments into pull requests, using Claude Code Action.
+# One workflow for all of them, so each issue or comment shows up once per event in Actions;
+# the job that matches does the work and the others are skipped.
+#
+#   🎵 Song request  (label song-request) → new song                         job: request
+#   ✏️ Change a song (label song-change)  → change an existing song           job: change
+#   /lyrics comment on an open song PR     → add lyrics to that PR             job: lyrics-pr
+#   🎤 Add lyrics issue, or /lyrics in an issue → lyrics in a new PR          job: lyrics-issue
+#
+# Who can start it: issues and comments from the owner (or collaborators) run right away. Song requests and
+# changes from anyone else run once the owner adds the `approved` label. (The action itself only runs for
+# users with write access, so a stranger's text can never start it.)
+#
+# The rules for how songs are written live in .github/SONG_STYLE.md; every job reads it first.
+# One-time setup: a CLAUDE_CODE_OAUTH_TOKEN (run `claude setup-token`) or ANTHROPIC_API_KEY secret.
+name: Song bot
+
+on:
+  issues:
+    types: [opened, labeled]
+  issue_comment:
+    types: [created]
+
+jobs:
+  # 🎵 Song request → a pull request adding the song
+  request:
+    if: >-
+      github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'song-request') && (
+        (github.event.action == 'opened' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)) ||
+        (github.event.action == 'labeled' && github.event.label.name == 'approved' &&
+         !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)))
+    runs-on: ubuntu-latest
+    permissions: { contents: write, pull-requests: write, issues: write, id-token: write }
+    concurrency: { group: "song-bot-${{ github.event.issue.number }}", cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      # A pasted chord sheet is converted by a script, so every chord stays exactly on its syllable.
+      # The issue text reaches it through an environment variable, never a shell command.
+      - name: Convert a pasted chord sheet
+        env: { BODY: "${{ github.event.issue.body }}" }
+        run: printf '%s' "$BODY" | node scripts/chordsheet.mjs --field "Chord sheet" > "$RUNNER_TEMP/sheet.cho"
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            ISSUE: ${{ github.event.issue.number }}
+            CHORD SHEET FILE: ${{ runner.temp }}/sheet.cho
+
+            Task: add the song requested in issue #${{ github.event.issue.number }} to this ChordPro songbook.
+            First read .github/SONG_STYLE.md and follow it throughout. Then:
+
+            1. Read the request with `gh issue view ${{ github.event.issue.number }}`. If its title has no song name, set it
+               with `gh issue edit ${{ github.event.issue.number }} --title "Song request: <title> – <artist>"`.
+            2. Verify the title and artist spelling, and check for duplicates (SONG_STYLE.md). Stop on a duplicate.
+            3. Write songs/<slug>.cho. If the chord sheet file is not empty, it is the body (keep its chords and the
+               pasted words; add the header, label unlabelled sections, write repeats as references). Otherwise find
+               the chords on the web (or the request's link), and use the lyrics pasted in the issue, if any.
+            4. Check with `node build-index.mjs`, fix what it reports, then `rm songs/index.json`.
+            5. `git checkout -b song/issue-${{ github.event.issue.number }}`, commit the song (and any {artist:} spelling fixes)
+               as "Add <title> by <artist> (closes #${{ github.event.issue.number }})", and push the branch.
+            6. `gh pr create` into main, titled "Add <title> – <artist>". In the body: where the chords came from,
+               how the spelling was verified, spelling fixes, whether lyrics are included, and "Closes #${{ github.event.issue.number }}".
+               If lyrics are still needed, end with: "To add lyrics, comment on this pull request with `/lyrics`
+               on the first line and the lyrics below it. The song will be updated automatically."
+            7. Comment on the issue with a short note and the pull request link.
+          claude_args: |
+            --allowedTools "Read,Edit(songs/**),Glob,Grep,WebSearch,WebFetch,Bash(ls:*),Bash(gh issue view:*),Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh pr list:*),Bash(gh pr create:*),Bash(git checkout:*),Bash(git add songs/:*),Bash(git commit:*),Bash(git push:*),Bash(git status:*),Bash(git diff:*),Bash(node build-index.mjs),Bash(rm songs/index.json)"
+            --disallowedTools "Edit(.github/**)"
+
+  # ✏️ Change a song → a pull request changing that song
+  change:
+    if: >-
+      github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'song-change') && (
+        (github.event.action == 'opened' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)) ||
+        (github.event.action == 'labeled' && github.event.label.name == 'approved' &&
+         !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)))
+    runs-on: ubuntu-latest
+    permissions: { contents: write, pull-requests: write, issues: write, id-token: write }
+    concurrency: { group: "song-bot-${{ github.event.issue.number }}", cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - name: Convert a pasted chord sheet
+        env: { BODY: "${{ github.event.issue.body }}" }
+        run: printf '%s' "$BODY" | node scripts/chordsheet.mjs --field "Chord sheet" > "$RUNNER_TEMP/sheet.cho"
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            ISSUE: ${{ github.event.issue.number }}
+            CHORD SHEET FILE: ${{ runner.temp }}/sheet.cho
+
+            Task: make the change to an existing song asked for in issue #${{ github.event.issue.number }}.
+            First read .github/SONG_STYLE.md and follow it throughout. Then:
+
+            1. Read the request with `gh issue view ${{ github.event.issue.number }}`. Find the song from its "File" field
+               (e.g. fix-you.cho) or "Song" field ("Title - Artist"). If it isn't in the songbook, comment that it
+               isn't (🎵 Request adds new songs) and stop. If the change is unclear, comment asking exactly what
+               should change and stop.
+            2. Make ONLY the requested change; leave everything else as it is.
+               - If the chord sheet file is not empty, it is the song's new body: keep its chords and the pasted
+                 words, keep the song's header (update {key}/{capo} if the sheet says so).
+               - If the issue has a Link (e.g. an Ultimate Guitar page), you may open it for the chords only (key,
+                 capo, which chords and where they change). Never copy its lyrics: the words stay as they are
+                 unless the issue itself gives new ones.
+            3. Check with `node build-index.mjs`, fix what it reports, then `rm songs/index.json`.
+            4. `git checkout -b change/<file name without .cho>-${{ github.event.issue.number }}`, commit only the song as
+               "Update <title>: <short summary> (closes #${{ github.event.issue.number }})", and push the branch.
+            5. `gh pr create` into main, titled "Update <title> – <artist>: <short summary>". In the body: exactly what
+               changed (before → after), anything you weren't sure about, and "Closes #${{ github.event.issue.number }}".
+            6. Comment on the issue with a short note and the pull request link.
+          claude_args: |
+            --allowedTools "Read,Edit(songs/**),Glob,Grep,WebSearch,WebFetch,Bash(ls:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr list:*),Bash(gh pr create:*),Bash(git checkout:*),Bash(git status:*),Bash(git diff:*),Bash(git add songs/:*),Bash(git commit:*),Bash(git push:*),Bash(node build-index.mjs),Bash(rm songs/index.json)"
+            --disallowedTools "Edit(.github/**)"
+
+  # /lyrics on an open song pull request → that pull request is updated
+  lyrics-pr:
+    if: >-
+      github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.issue.state == 'open' &&
+      startsWith(github.event.comment.body, '/lyrics') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    permissions: { contents: write, pull-requests: write, issues: write, id-token: write }
+    concurrency: { group: "song-bot-${{ github.event.issue.number }}", cancel-in-progress: false }
+    steps:
+      - name: Find the pull request branch
+        id: pr
+        env: { GH_TOKEN: "${{ github.token }}", PR: "${{ github.event.issue.number }}" }
+        run: |
+          BRANCH=$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json headRefName,isCrossRepository \
+                    --jq 'if .isCrossRepository then "" else .headRefName end')
+          case "$BRANCH" in
+            song/*|change/*|lyrics/*) echo "branch=$BRANCH" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::notice::PR #$PR is not a song pull request (branch '$BRANCH'); nothing to do." ;;
+          esac
+      - uses: actions/checkout@v7
+        if: steps.pr.outputs.branch != ''
+        with: { ref: "${{ steps.pr.outputs.branch }}", fetch-depth: 0 }
+      - uses: actions/setup-node@v6
+        if: steps.pr.outputs.branch != ''
+        with: { node-version: 22 }
+      - name: Save the lyrics from the comment
+        if: steps.pr.outputs.branch != ''
+        env: { COMMENT: "${{ github.event.comment.body }}" }
+        run: |
+          printf '%s\n' "$COMMENT" | tail -n +2 > "$RUNNER_TEMP/lyrics.txt"
+          node scripts/chordsheet.mjs < "$RUNNER_TEMP/lyrics.txt" > "$RUNNER_TEMP/sheet.cho"
+      - uses: anthropics/claude-code-action@v1
+        if: steps.pr.outputs.branch != ''
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PULL REQUEST: ${{ github.event.issue.number }}
+            BRANCH: ${{ steps.pr.outputs.branch }} (already checked out)
+            LYRICS FILE: ${{ runner.temp }}/lyrics.txt
+            CHORD SHEET FILE: ${{ runner.temp }}/sheet.cho
+
+            Task: add the lyrics the owner pasted to the song in this pull request.
+            First read .github/SONG_STYLE.md and follow it throughout. Then:
+
+            1. Find the song file: `git diff --name-only origin/main...HEAD -- songs/`, and read it.
+            2. If the chord sheet file is not empty, the paste was a chord sheet: use its chords and words as the body
+               (keep the header, label sections, write repeats as references). Otherwise put the lyrics file's words
+               under the song's chords, chords right before the syllable where they change.
+            3. Remove the "Lyrics needed" note. Check with `node build-index.mjs`, fix what it reports, then
+               `rm songs/index.json`.
+            4. Commit only the song as "Add lyrics to <title>" and `git push` (to this branch).
+            5. `gh pr comment ${{ github.event.issue.number }}` with a short summary of the sections, typo fixes, and anything you
+               were unsure about (e.g. where a chord change was a guess).
+          claude_args: |
+            --allowedTools "Read,Edit(songs/**),Glob,Grep,WebSearch,WebFetch,Bash(git diff:*),Bash(git status:*),Bash(git add songs/:*),Bash(git commit:*),Bash(git push),Bash(gh pr comment:*),Bash(node build-index.mjs),Bash(rm songs/index.json)"
+            --disallowedTools "Edit(.github/**)"
+
+  # 🎤 Add lyrics issue, or /lyrics in an issue → lyrics for an existing song in a new pull request
+  lyrics-issue:
+    if: >-
+      (github.event_name == 'issues' && github.event.action == 'opened' &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association) &&
+       (contains(github.event.issue.labels.*.name, 'add-lyrics') || startsWith(github.event.issue.body, '/lyrics'))) ||
+      (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+       startsWith(github.event.comment.body, '/lyrics') &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+    runs-on: ubuntu-latest
+    permissions: { contents: write, pull-requests: write, issues: write, id-token: write }
+    concurrency: { group: "song-bot-${{ github.event.issue.number }}", cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - name: Save the request
+        env:
+          TITLE: ${{ github.event.issue.title }}
+          TEXT: ${{ github.event_name == 'issue_comment' && github.event.comment.body || github.event.issue.body }}
+        run: |
+          { printf 'ISSUE TITLE: %s\n' "$TITLE"; printf -- '---\n%s\n' "$TEXT"; } > "$RUNNER_TEMP/request.txt"
+          printf '%s\n' "$TEXT" | node scripts/chordsheet.mjs > "$RUNNER_TEMP/sheet.cho"
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            ISSUE: ${{ github.event.issue.number }}
+            REQUEST FILE: ${{ runner.temp }}/request.txt
+            CHORD SHEET FILE: ${{ runner.temp }}/sheet.cho
+
+            Task: add the lyrics in the request file (an "Add lyrics" form, or text starting with `/lyrics`) to a song
+            that's already in the songbook. First read .github/SONG_STYLE.md and follow it throughout. Then:
+
+            1. Work out the song: the form's "Song" field, a name on the `/lyrics` line (`/lyrics Ring of Fire`), or the
+               issue title (read the issue with `gh issue view ${{ github.event.issue.number }}` if unclear). Find its file in
+               songs/. If it isn't there, comment that it isn't (🎵 Request adds new songs) and stop.
+            2. If an open pull request already adds lyrics to it, it's a duplicate (SONG_STYLE.md): label, comment, stop.
+            3. If the song already has lyrics (sung words in its sections and no "Lyrics needed" note), comment that
+               nothing was changed and stop. If the request has no lyrics, comment asking for them and stop.
+            4. `git checkout -b lyrics/<file name without .cho>-${{ github.event.issue.number }}`. Add the lyrics: if the chord sheet
+               file is not empty, use its chords and words as the body (keep the header); otherwise put the words under
+               the song's chords. Remove the "Lyrics needed" note.
+            5. Check with `node build-index.mjs`, fix what it reports, then `rm songs/index.json`.
+            6. Commit only the song as "Add lyrics to <title>" and push the branch.
+            7. `gh pr create` into main, titled "Add lyrics to <title> – <artist>". In the body: the sections, typo fixes,
+               anything you were unsure about, and "Closes #${{ github.event.issue.number }}". Comment on the issue with the link.
+          claude_args: |
+            --allowedTools "Read,Edit(songs/**),Glob,Grep,WebSearch,WebFetch,Bash(ls:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh issue edit:*),Bash(gh pr list:*),Bash(gh pr create:*),Bash(git checkout:*),Bash(git status:*),Bash(git diff:*),Bash(git add songs/:*),Bash(git commit:*),Bash(git push:*),Bash(node build-index.mjs),Bash(rm songs/index.json)"
+            --disallowedTools "Edit(.github/**)"

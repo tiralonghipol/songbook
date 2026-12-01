@@ -51,7 +51,7 @@ npm test
 
 Anyone can tap **🎵 Request** in the app, or **Request "…"** when a search finds nothing. This opens a short GitHub issue
 form ([song-request.yml](.github/ISSUE_TEMPLATE/song-request.yml)) asking for title, artist, language, and optionally lyrics and a link. Requesters need a GitHub account.
-[.github/workflows/song-request.yml](.github/workflows/song-request.yml) then runs
+The **Song bot** ([.github/workflows/song-bot.yml](.github/workflows/song-bot.yml)) then runs
 [Claude Code Action](https://github.com/anthropics/claude-code-action), which researches the chords, writes the
 ChordPro file, checks it with `build-index.mjs` and opens a pull request that closes the issue. The owner reviews it and merges as usual.
 
@@ -59,7 +59,7 @@ ChordPro file, checks it with `build-index.mjs` and opens a pull request that cl
   **`approved`** label, which guards against spam and text in an issue written to steer the bot.
 - Lyrics only come from people, never from the web. If the request had none, the pull request has the chords for each
   section and a "lyrics needed" note. To add the lyrics, comment on the pull request with `/lyrics` on the first line
-  and the lyrics below it. [song-lyrics.yml](.github/workflows/song-lyrics.yml) then places the chords over them in the
+  and the lyrics below it. The Song bot then places the chords over them in the
   songbook's style and pushes the update to the same pull request.
 - For a song that's already in the songbook, open an issue with the **🎤 Add lyrics** form, or any issue starting with
   `/lyrics` (title = song), or comment `/lyrics` on an existing issue. The bot finds the song and checks whether it
@@ -67,7 +67,13 @@ ChordPro file, checks it with `build-index.mjs` and opens a pull request that cl
 - Only the owner and collaborators can trigger the lyrics bot.
 - One-time setup: add a repository secret (Settings → Secrets and variables → Actions):
   either `CLAUDE_CODE_OAUTH_TOKEN` (run `claude setup-token` with a Claude Pro/Max account) or `ANTHROPIC_API_KEY`.
-  Then create the labels `song-request`, `approved` and `add-lyrics`.
+  The labels the bot uses are listed in [.github/labels.yml](.github/labels.yml) and created by the **Labels** workflow
+  when that file changes (or run it by hand from Actions).
+- All the bots follow one set of house rules, [.github/SONG_STYLE.md](.github/SONG_STYLE.md) (format, chord placement,
+  repeats, where lyrics may come from, checks). Change a rule there and every bot picks it up.
+- One workflow handles requests, changes and `/lyrics`, so each new issue or comment shows up once per event in
+  Actions; the matching job runs and the rest are skipped.
+- The **New issue** page offers only the song forms ([config.yml](.github/ISSUE_TEMPLATE/config.yml)), with a link to the songbook.
 
 ### Chord sheets and links
 
@@ -131,7 +137,7 @@ is updated whenever the pull request changes (e.g. after `/lyrics`). Any branch 
   songs right there, and tap again to close. Artists sort by name, number of songs, language or most recently added.
   While searching or filtering, every matching artist opens. The view and which artists are open are remembered.
 - **Changes:** ✎ on a song opens a **✏️ Change a song** issue with the song filled in. Describe the change (a chord,
-  the capo, corrected lines…) and [song-change.yml](.github/workflows/song-change.yml) makes just that change in a
+  the capo, corrected lines…) and the Song bot makes just that change in a
   pull request for review. Your own requests start right away; other people's need the `approved` label. The site
   has no editor of its own.
 

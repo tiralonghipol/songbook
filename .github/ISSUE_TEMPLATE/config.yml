@@ -1,0 +1,6 @@
+# Only the song forms on the "New issue" page; no blank issues.
+blank_issues_enabled: false
+contact_links:
+  - name: 🎸 Open the songbook
+    url: https://tiralonghipol.github.io/songbook/
+    about: Browse the songs, or tap 🎵 Request in the app.

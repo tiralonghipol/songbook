@@ -1,0 +1,17 @@
+# The labels the song bots and issue forms use. .github/workflows/labels.yml creates or updates them from this file
+# whenever it changes on main (or when run by hand from Actions). Labels not listed here are left alone.
+- name: song-request
+  color: 76c348
+  description: A new song for the songbook
+- name: song-change
+  color: fbca04
+  description: Change to a song that's already in the songbook
+- name: add-lyrics
+  color: 1d76db
+  description: Add lyrics to a song that's already in the songbook
+- name: approved
+  color: "793598"
+  description: Owner approved this request, so the song bot can start
+- name: duplicate
+  color: d93f0b
+  description: This issue or pull request already exists
