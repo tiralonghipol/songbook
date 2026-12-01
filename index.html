@@ -46,6 +46,8 @@
   .tag { flex: none; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line);
     background: var(--surface); font-size: 13px; color: var(--muted); cursor: pointer; }
   .tag.on { border-color: var(--accent); color: var(--accent); }
+  .tag.flag { font-size: 18px; line-height: 1; padding: 3px 10px; }
+  .tag.flag:not(.on) { opacity: .75; }
   .songs { list-style: none; margin: 8px 0 0; padding: 0; }
   .mode { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
   .mode button { background: var(--surface); border: 0; padding: 5px 11px; font-size: 13px; color: var(--muted); cursor: pointer; }
@@ -332,6 +334,8 @@ function bindTheme() { document.getElementById("theme").onclick = () => {
 
 // Languages a song can be tagged with (same list as build-index.mjs, scripts/spelling.py and the request form)
 const LANGUAGES = { english: "EN", norsk: "NO", italian: "IT", spanish: "ES", french: "FR" };
+// Language filter buttons show a flag (the full name is in the tooltip and for screen readers)
+const FLAGS = { english: "🇬🇧", norsk: "🇳🇴", italian: "🇮🇹", spanish: "🇪🇸", french: "🇫🇷" };
 function language(s) { return s.meta.tags.find(t => t in LANGUAGES) || ""; }
 function langCode(s) { return LANGUAGES[language(s)] || ""; }
 // Drafts (only on this phone) count as added now.
@@ -362,12 +366,15 @@ function viewList() {
   const req = requestUrl("");
   $hdr.innerHTML = `<h1>🎸 Songbook</h1>${req ? `<a class="icon-btn" href="${req}" target="_blank" rel="noopener" title="Request a song">🎵 <span class="lbl">Request</span></a>` : ""}${themeBtn()}`;
   bindTheme();
-  const tags = [...new Set(SONGS.flatMap(s => s.meta.tags))].sort();
+  // Languages first, in a fixed order, then any other tags
+  const used = new Set(SONGS.flatMap(s => s.meta.tags));
+  const tags = [...Object.keys(LANGUAGES).filter(t => used.has(t)), ...[...used].filter(t => !(t in LANGUAGES)).sort()];
   $app.innerHTML = `
     <input class="search" id="q" type="search" placeholder="Search title, artist, lyrics…" value="${esc(query)}" autocomplete="off">
     <div class="tags"><div class="mode" id="mode">${[["songs", "Songs"], ["artists", "Artists"]].map(([k, n]) =>
       `<button data-mode="${k}" class="${listMode === k ? "on" : ""}" aria-pressed="${listMode === k}">${n}</button>`).join("")}</div>${
-      tags.map(t => `<button class="tag ${t === activeTag ? "on" : ""}" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+      tags.map(t => `<button class="tag ${t in FLAGS ? "flag" : ""} ${t === activeTag ? "on" : ""}" data-t="${esc(t)}"${
+        t in FLAGS ? ` title="${esc(t)}" aria-label="${esc(t)}"` : ""} aria-pressed="${t === activeTag}">${esc(FLAGS[t] || t)}</button>`).join("")}</div>
     <div class="cols" id="cols"></div>
     <ul class="songs" id="list"></ul><div class="count" id="count"></div>`;
   const COLS = [["title", "Song"], ["artist", "Artist"], ["lang", "Lang"], ["added", "Added"]];

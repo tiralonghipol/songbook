@@ -48,6 +48,8 @@ test.describe("song list", () => {
     const norsk = songs.filter(s => /\{tags:[^}]*norsk/.test(s.text)).length;
     await expect(page.locator(".songs li")).toHaveCount(norsk);
     for (const lang of await page.locator(".songs .l").allInnerTexts()) expect(lang).toBe("NO");
+    await expect(page.locator(".tag[data-t=norsk]")).toHaveText("🇳🇴");      // languages show as flags
+    await expect(page.locator(".tag[data-t=norsk]")).toHaveAttribute("aria-pressed", "true");
   });
 
   test("every song shows its language", async ({ page }) => {
