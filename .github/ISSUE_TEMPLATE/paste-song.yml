@@ -7,16 +7,16 @@ body:
     attributes:
       value: |
         Copy the whole song, e.g. from a chord site, and paste it in one go. The bot finds the title and artist
-        (and checks their spelling), the language, key and capo, and prepares the song as a pull request that
+        wherever they are in the paste (and checks their spelling), the language, key and capo, and prepares the song as a pull request that
         the owner reviews before it goes live.
   - type: textarea
     id: paste
     attributes:
       label: Song
       description: |
-        Title and artist at the top (e.g. "Wonderwall - Oasis" or "Wonderwall Chords by Oasis"), then the chords
-        and lyrics, with the chords on their own line above the words, or in [brackets] inside them. Keep the
-        spacing as copied.
+        The chords and lyrics, with the chords on their own line above the words, or in [brackets] inside them.
+        Keep the spacing as copied. Include the title and artist anywhere (top, bottom, "Wonderwall - Oasis",
+        "Wonderwall Chords by Oasis"…); if they're missing, the bot works out the song from the lyrics and asks if unsure.
       placeholder: |
         Song title - Artist
         Capo 2
