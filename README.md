@@ -136,6 +136,8 @@ is updated whenever the pull request changes (e.g. after `/lyrics`). Any branch 
 - **Artists view:** the **Songs / Artists** switch above the list groups songs by artist. Tap an artist to expand their
   songs right there, and tap again to close. Artists sort by name, number of songs, language or most recently added.
   While searching or filtering, every matching artist opens. The view and which artists are open are remembered.
+- **Sharing:** the share button on a song opens the phone's share sheet (WhatsApp, Messages…) with a link that opens
+  that song. On a computer it copies the link instead.
 - **Changes:** ✎ on a song opens a **✏️ Change a song** issue with the song filled in. Describe the change (a chord,
   the capo, corrected lines…) and the Song bot makes just that change in a
   pull request for review. Your own requests start right away; other people's need the `approved` label. The site

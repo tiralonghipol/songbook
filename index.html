@@ -36,6 +36,9 @@
     min-width: 40px; height: 40px; padding: 0 10px; cursor: pointer; display: inline-flex;
     align-items: center; justify-content: center; gap: 6px; }
   .icon-btn.on { border-color: var(--accent); color: var(--accent); }
+  .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 72px); transform: translateX(-50%);
+    background: var(--surface); border: 1px solid var(--accent); color: var(--text); border-radius: 999px;
+    padding: 8px 16px; font-size: 14px; z-index: 20; pointer-events: none; }
   main { max-width: 760px; margin: 0 auto; padding: 12px 14px 120px; }
 
   /* list */
@@ -328,6 +331,25 @@ function requestUrl(song) {
   if (song) q.set("song", song);
   return `https://github.com/${CONFIG.owner}/${CONFIG.repo}/issues/new?${q}`;
 }
+// Share a song: the phone's share sheet where there is one, otherwise copy the link.
+// The link opens the song itself (#/song/<file>), not the list.
+async function shareSong(song) {
+  const url = location.href.split("#")[0] + "#/song/" + encodeURIComponent(song.file);
+  const title = song.meta.title + (song.meta.artist ? " - " + song.meta.artist : "");
+  if (navigator.share) {
+    try { await navigator.share({ title, text: title, url }); } catch {}   // closing the share sheet is fine
+    return;
+  }
+  try { await navigator.clipboard.writeText(url); toast("Link copied"); }
+  catch { prompt("Copy this link:", url); }
+}
+function toast(text) {
+  document.querySelector(".toast")?.remove();
+  const el = Object.assign(document.createElement("div"), { className: "toast", textContent: text });
+  el.setAttribute("role", "status");
+  document.body.append(el);
+  setTimeout(() => el.remove(), 2000);
+}
 function themeBtn() { return `<button class="icon-btn" id="theme" title="Light/dark">🌓</button>`; }
 function bindTheme() { document.getElementById("theme").onclick = () => {
   const light = document.documentElement.classList.toggle("light"); store.set("theme", light ? "light" : "dark"); }; }
@@ -473,8 +495,13 @@ function viewSong(file, given) {
   $hdr.innerHTML = `<a class="icon-btn" href="#/" title="Back">‹</a><h1>${esc(song.meta.title)}${
     song.meta.artist ? `<span class="by"> - ${esc(song.meta.artist)}</span>` : ""}</h1>
     <button class="icon-btn" id="lyr"></button>
+    ${song.preview ? "" : `<button class="icon-btn" id="share" title="Share this song" aria-label="Share this song"><svg viewBox="0 0 24 24"
+      width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+      aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"/></svg></button>`}
     ${song.preview || !changeUrl(song) ? "" : `<a class="icon-btn" href="${esc(changeUrl(song))}" target="_blank" rel="noopener" title="Request a change">✎</a>`}${themeBtn()}`;
   bindTheme();
+  const shareBtn = document.getElementById("share");
+  if (shareBtn) shareBtn.onclick = () => shareSong(song);
   const lyrBtn = document.getElementById("lyr");
   const NOTE = '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>';
   const VIEWS = [
