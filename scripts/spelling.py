@@ -50,6 +50,45 @@ def dictionary(file):
     tags = [t.strip().lower() for m in re.finditer(r'^\{\s*tags?\s*:([^}]*)\}', text, re.I | re.M) for t in m.group(1).split(',')]
     return next((DICTIONARIES[t] for t in tags if t in DICTIONARIES), None)
 
+# Does the language tag match the lyrics? Each changed song's lyrics are looked up in all four dictionaries:
+# the share of words each one knows shows which language they are in. Words under 3 letters are left out
+# ("du", "og", "et" are in the English dictionary too). Measured on the songbook: songs score 0.7–1.0 in their
+# own language and under 0.4 in the others; Norwegian scores under 0.45 everywhere except one dialect song
+# at 0.71 in English. Hence the thresholds below; it's a warning only, never a failure.
+NAMES = {'en': 'English', 'it': 'Italian', 'es': 'Spanish', 'fr': 'French'}
+TAG_OF = {v: k for k, v in DICTIONARIES.items()}
+LANGUAGE_TAGS = ['english', 'norwegian', 'italian', 'spanish', 'french']
+
+def lyric_words(text):
+    for line in text.splitlines():
+        if line.strip().startswith(('{', '#')): continue
+        for token in re.findall(r"[^\W\d_](?:[^\W\d_]|['’])*", re.sub(r'\[[^\]]*\]', '', line)):
+            yield from (w for w in re.split(r"['’]", token.lower()) if len(w) >= 3)
+
+def language_warning(file):
+    """(line of the tags, message) if the lyrics look like another language than the tag says, else None"""
+    try: text = Path(file).read_text()
+    except FileNotFoundError: return None
+    words = list(lyric_words(text))
+    if len(words) < 20: return None                                  # no lyrics yet, or too few to tell
+    tag_line = next((i + 1 for i, l in enumerate(text.splitlines()) if re.match(r'\s*\{\s*tags?\s*:', l, re.I)), 1)
+    tags = [t.strip().lower() for m in re.finditer(r'^\{\s*tags?\s*:([^}]*)\}', text, re.I | re.M) for t in m.group(1).split(',')]
+    tag = next((t for t in tags if t in LANGUAGE_TAGS), None)
+    if not tag: return None                                          # the build already fails on that
+    score = {l: sum(w in checker(l) for w in words) / len(words) for l in NAMES}
+    best = max(score, key=score.get)
+    looks = f'The lyrics look **{NAMES[best]}** ({score[best]:.0%} of the words are in the {NAMES[best]} dictionary)'
+    if tag == 'norwegian':
+        if score[best] >= 0.85: return tag_line, f'tagged `norwegian`, but {looks[0].lower() + looks[1:]}. Should it be `{TAG_OF[best]}`?'
+        return None
+    own = score[DICTIONARIES[tag]]
+    if best != DICTIONARIES[tag] and score[best] >= 0.6 and score[best] - own >= 0.3:
+        return tag_line, f'tagged `{tag}` ({own:.0%} of the words are {NAMES[DICTIONARIES[tag]]}). {looks}. Should it be `{TAG_OF[best]}`?'
+    if own < 0.5 and score[best] < 0.6:
+        return tag_line, (f'tagged `{tag}`, but only {own:.0%} of the words are in the {NAMES[DICTIONARIES[tag]]} dictionary. '
+                          'Is it `norwegian`, or another language?')
+    return None
+
 def suspicious(word, at_line_start, lang):
     sp = checker(lang)
     w = word.lower().replace("’", "'").strip("'")
@@ -86,11 +125,30 @@ for file, n, text in changed_lines():
                 guess = checker(lang).correction(part.lower().replace("’", "'").strip("'"))
                 findings.append((file, n, part, guess if guess and guess != part.lower() else None))
 
+warnings = []
+for file in sorted({f for f in dicts}):
+    found = language_warning(file)
+    if found:
+        line, message = found
+        warnings.append((file, message))
+        plain = message.replace('**', '').replace('`', '')
+        print(f'::warning file={file},line={line},title=Language tag::{plain}')
+# With the wrong language every word looks misspelled, so those songs get no word list until the tag is fixed
+wrong = {file for file, _ in warnings}
+findings = [f for f in findings if f[0] not in wrong]
+
 for file, n, word, guess in findings:
     hint = f' Did you mean "{guess}"?' if guess else ''
     print(f'::warning file={file},line={n},title=Possible misspelling::"{word}" isn\'t in the dictionary.{hint}')
 
-lines = ['### ✏️ Spelling']
+lines = []
+if warnings:
+    lines.append('### 🌍 Language')
+    lines += [f'- ⚠️ `{file.split("/")[-1]}` is {message}' for file, message in warnings]
+    lines.append('')
+    lines.append('Spelling is checked once the tag matches the lyrics.')
+    lines.append('')
+lines.append('### ✏️ Spelling')
 if not findings:
     lines.append('No possible misspellings in the changed lyrics.')
 else:
@@ -100,4 +158,4 @@ else:
     for file, n, word, guess in findings:
         lines.append(f'- `{file.split("/")[-1]}` line {n}: **{word}**' + (f' → {guess}?' if guess else ''))
 out.write_text('\n'.join(lines) + '\n')
-print(f'{len(findings)} possible misspelling(s)')
+print(f'{len(warnings)} language warning(s), {len(findings)} possible misspelling(s)')

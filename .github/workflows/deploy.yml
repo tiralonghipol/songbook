@@ -37,8 +37,10 @@ jobs:
       - name: Assemble site
         run: sh scripts/assemble-site.sh
 
-      - name: Test the song check and the chord-sheet converter
-        run: node --test tests/checks.test.mjs tests/chordsheet.test.mjs
+      - name: Test the song check, the chord-sheet converter and the review's language check
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install --quiet pyspellchecker
+          PYTHON="$RUNNER_TEMP/venv/bin/python" node --test tests/checks.test.mjs tests/chordsheet.test.mjs tests/spelling.test.mjs
 
       - name: Install the test browser
         run: |
