@@ -56,9 +56,12 @@ jobs:
 
             1. Read the request with `gh issue view ${{ github.event.issue.number }}`. It is either a 🎵 Song request form
                (Song title, Artist, Language… fields) or a 📋 Paste a song form (one "Song" field with the whole song
-               pasted). For a pasted song, work out the title and artist from the text above the song itself (e.g.
-               "Wonderwall - Oasis", "Wonderwall Chords by Oasis", "Oasis – Wonderwall", or a title line then an artist
-               line), and the language from the lyrics; if they can't be worked out, comment asking for them and stop.
+               pasted). For a pasted song, find the title and artist wherever they are: the issue title, the top or the
+               bottom of the paste, or anywhere in between (e.g. "Wonderwall - Oasis", "Wonderwall Chords by Oasis",
+               "Oasis – Wonderwall", "Song: …" / "Artist: …", a title line then an artist line), and the language from the
+               lyrics. If the paste doesn't name them, identify the song by searching the web for a distinctive line
+               or two of the pasted lyrics (search only; nothing is copied from the results) and say in the pull request
+               how it was identified. If you're not sure, comment asking for the title and artist and stop.
                Lines that aren't part of the song (title/artist, "Chords by…", "Tuning", site names, ratings) are left
                out of the song; "Capo"/"Key" lines go in the header.
                If the issue title has no song name, set it with

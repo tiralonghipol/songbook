@@ -57,8 +57,10 @@ shown when a search finds nothing, opens the request form with that title filled
 - **🎵 Song request** ([song-request.yml](.github/ISSUE_TEMPLATE/song-request.yml)): title, artist, language, and
   optionally lyrics, a chord sheet and a link.
 - **📋 Paste a song** ([paste-song.yml](.github/ISSUE_TEMPLATE/paste-song.yml)): one box for the whole song copied in one
-  go (title and artist at the top, then chords and lyrics). The bot works out the title and artist (spelling checked),
-  language, key and capo, and leaves lines like "Chords by…" or "Tuning" out of the song.
+  go. The bot finds the title and artist wherever they are (issue title, top or bottom of the paste, "Artist: …"
+  lines), or, if the paste doesn't name them, identifies the song from a line of its lyrics and says so in the pull
+  request; it asks when unsure. It also works out the language, key and capo, checks the spelling of the names, and
+  leaves lines like "Chords by…" or "Tuning" out of the song.
 
 The **Song bot** ([.github/workflows/song-bot.yml](.github/workflows/song-bot.yml)) then runs
 [Claude Code Action](https://github.com/anthropics/claude-code-action), which researches the chords, writes the
