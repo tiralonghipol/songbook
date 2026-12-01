@@ -39,17 +39,26 @@ test("missing apostrophes in English", () => fails({ "a.cho": song("[G]I dont kn
 test("Norwegian songs skip the apostrophe check", () =>
   passes({ "a.cho": song("[G]im dont æ e her", "{title: N}\n{artist: X}\n{tags: norsk}") }));
 
+test("songs in Italian, Spanish and French", () => passes({
+  "a.cho": song("[G]Ti amo, l'amore", "{title: A}\n{artist: X}\n{tags: italian}"),
+  "b.cho": song("[G]Te quiero, im dont", "{title: B}\n{artist: Y}\n{tags: spanish}"),
+  "c.cho": song("[G]Je veux d'l'amour", "{title: C}\n{artist: Z}\n{tags: french}"),
+})); // the English apostrophe check skips them
+test("a song with no language tag", () => fails({ "a.cho": song("[G]Hi", "{title: A}\n{artist: X}") }, /exactly one language tag/));
+test("a misspelled language tag", () => fails({ "a.cho": song("[G]Hi", "{title: A}\n{artist: X}\n{tags: francais}") }, /exactly one language tag/));
+test("two language tags", () => fails({ "a.cho": song("[G]Hi", "{title: A}\n{artist: X}\n{tags: english, french}") }, /it has english, french/));
+
 test("one artist spelled two ways", () => fails({
-  "a.cho": song("[G]One", "{title: A}\n{artist: Sum 41}"),
-  "b.cho": song("[G]Two", "{title: B}\n{artist: Sum41}"),
+  "a.cho": song("[G]One", "{title: A}\n{artist: Sum 41}\n{tags: english}"),
+  "b.cho": song("[G]Two", "{title: B}\n{artist: Sum41}\n{tags: english}"),
 }, /artist spelled two ways/));
 
 test("the same song twice", () => fails({
-  "a.cho": song("[G]One", "{title: In Too Deep}\n{artist: Sum 41}"),
-  "b.cho": song("[G]Two", "{title: In too deep!}\n{artist: Sum 41}"),
+  "a.cho": song("[G]One", "{title: In Too Deep}\n{artist: Sum 41}\n{tags: english}"),
+  "b.cho": song("[G]Two", "{title: In too deep!}\n{artist: Sum 41}\n{tags: english}"),
 }, /looks like the same song/));
 
 test("same title by different artists is fine", () => passes({
-  "a.cho": song("[G]One", "{title: Perfect}\n{artist: Simple Plan}"),
-  "b.cho": song("[G]Two", "{title: Perfect}\n{artist: Ed Sheeran}"),
+  "a.cho": song("[G]One", "{title: Perfect}\n{artist: Simple Plan}\n{tags: english}"),
+  "b.cho": song("[G]Two", "{title: Perfect}\n{artist: Ed Sheeran}\n{tags: english}"),
 }));

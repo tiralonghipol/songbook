@@ -28,6 +28,9 @@ body:
       options:
         - english
         - norsk
+        - italian
+        - spanish
+        - french
     validations:
       required: true
   - type: textarea

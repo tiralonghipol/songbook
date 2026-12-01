@@ -50,6 +50,13 @@ test.describe("song list", () => {
     for (const lang of await page.locator(".songs .l").allInnerTexts()) expect(lang).toBe("NO");
   });
 
+  test("every song shows its language", async ({ page }) => {
+    await page.goto(SITE);
+    const codes = await page.locator(".songs .l").allInnerTexts();
+    expect(codes).toHaveLength(songs.length);
+    for (const code of codes) expect(["EN", "NO", "IT", "ES", "FR"]).toContain(code);
+  });
+
   test("artists view: expandable artists, without leaving the list", async ({ page }) => {
     await page.goto(SITE);
     await page.click("[data-mode=artists]");

@@ -330,8 +330,10 @@ function themeBtn() { return `<button class="icon-btn" id="theme" title="Light/d
 function bindTheme() { document.getElementById("theme").onclick = () => {
   const light = document.documentElement.classList.toggle("light"); store.set("theme", light ? "light" : "dark"); }; }
 
-function language(s) { return s.meta.tags.includes("norsk") ? "norsk" : s.meta.tags.includes("english") ? "english" : ""; }
-function langCode(s) { return { norsk: "NO", english: "EN" }[language(s)] || ""; }
+// Languages a song can be tagged with (same list as build-index.mjs, scripts/spelling.py and the request form)
+const LANGUAGES = { english: "EN", norsk: "NO", italian: "IT", spanish: "ES", french: "FR" };
+function language(s) { return s.meta.tags.find(t => t in LANGUAGES) || ""; }
+function langCode(s) { return LANGUAGES[language(s)] || ""; }
 // Drafts (only on this phone) count as added now.
 function addedTime(s) { const t = Date.parse(s.added || ""); return isNaN(t) ? Date.now() : t; }
 function shortDate(iso) {
