@@ -43,6 +43,11 @@
   .chordpop b { display: block; color: var(--chord); font-size: 17px; }
   .chordpop small { display: block; color: var(--muted); font-size: 12px; }
   .chordpop svg { display: block; margin: 2px auto 0; }
+  .chordpop .nav { display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    pointer-events: auto; font-size: 13px; color: var(--muted); }    /* only ‹ › take taps */
+  .chordpop .nav button { background: none; border: 0; color: var(--text); font-size: 22px; line-height: 1;
+    width: 36px; height: 32px; cursor: pointer; border-radius: 8px; }
+  .chordpop .nav button:active { background: var(--line); }
   .chordpop .str, .chordpop .fret { stroke: var(--muted); stroke-width: 1; }
   .chordpop .nut { stroke: var(--text); stroke-width: 4; }
   .chordpop .dot { fill: var(--chord); }
@@ -350,12 +355,15 @@ function chordTones(suffix) {
 // needed note there, nothing else; at most 4 fingers (a barre counts as one), within 4 frets; muted strings at
 // the bass side (plus at most one more). Prefers shapes low on the neck, with open strings and more strings.
 const TUNING = [4, 9, 2, 7, 11, 4];
-function searchShape(root, tones, bass) {
+function searchShape(root, tones, bass) { return searchShapes(root, tones, bass)[0] || null; }
+// The best shape at each position up the neck, best first
+function searchShapes(root, tones, bass) {
   const low = bass ?? root;
   const allowed = new Set([...tones.needed, ...tones.optional].map(i => (root + i) % 12).concat(low));
   const needed = tones.needed.map(i => (root + i) % 12).concat(low);
-  let best = null, bestScore = Infinity;
+  const found = [];
   for (let pos = 1; pos <= 10; pos++) {
+    let best = null, bestScore = Infinity;
     const options = TUNING.map(open => {
       const o = [null];
       if (pos <= 3 && allowed.has(open)) o.push(0);
@@ -386,8 +394,37 @@ function searchShape(root, tones, bass) {
       if (score < bestScore) { bestScore = score; best = fs; }
     };
     walk(0);
+    if (best) found.push({ frets: best, score: bestScore });
   }
-  return best;
+  return found.sort((a, b) => a.score - b.score).map(f => f.frets);
+}
+// Several ways to play a chord: the usual shape first, then others up the neck (the barre shapes from the E and
+// A strings, and what the fretboard search finds), each different, lowest on the neck first after the usual one.
+function chordShapes(name) {
+  const main = chordShape(name);
+  if (!main) return [];
+  const p = parseChord(name), bass = p.bass === p.root ? null : p.bass;
+  const more = [];
+  if (p.quality != null && bass == null && BARRES[p.quality]) {
+    for (const [str, at] of [["E", 4], ["A", 9]]) {
+      const shape = BARRES[p.quality][str];
+      if (!shape) continue;
+      for (const fret of [(p.root - at + 12) % 12, (p.root - at + 12) % 12 + 12]) {
+        const fs = shape.map(o => o == null ? null : fret + o);
+        if (fs.every(f => f == null || (f >= 0 && f <= 15))) more.push(fs);
+      }
+    }
+  }
+  const tones = chordTones(p.suffix);
+  if (tones) more.push(...searchShapes(p.root, tones, bass));
+  const top = fs => Math.max(0, ...fs.filter(f => f != null));
+  const seen = new Set([String(main.frets)]), shapes = [main];
+  for (const fs of more.sort((a, b) => top(a) - top(b))) {
+    if (seen.has(String(fs))) continue;
+    seen.add(String(fs));
+    shapes.push({ frets: fs });
+  }
+  return shapes.slice(0, 8);
 }
 // { frets, bass? } or null for "N.C." and anything that isn't a chord
 function chordShape(name) {
@@ -428,7 +465,8 @@ function barreShape(root, quality) {
 function chordSvg(frets) {
   const played = frets.filter(f => f > 0), top = played.length ? Math.max(...played) : 0;
   const low = played.length ? Math.min(...played) : 1;
-  const base = top <= 5 ? 1 : low;
+  // from the nut if it fits and isn't a moved-up shape; otherwise from the lowest fret used, labelled "3fr"
+  const base = top <= 4 || (frets.includes(0) && top <= 5) ? 1 : low;
   const X = i => 22 + i * 16, Y = j => 26 + j * 18;                 // string i, fret line j
   let s = `<svg viewBox="0 0 118 130" width="118" height="130" aria-hidden="true">`;
   for (let i = 0; i < 6; i++) s += `<line x1="${X(i)}" y1="${Y(0)}" x2="${X(i)}" y2="${Y(5)}" class="str"/>`;
@@ -888,25 +926,41 @@ function route() {
 // Tap a chord: its diagram opens just under it (above, near the bottom of the screen). Tap anywhere else,
 // another chord, or change page to close it.
 function closeChord() { document.querySelector(".chordpop")?.remove(); }
+// Which of a chord's shapes was last looked at (‹ ›), kept while the app is open
+const shapeChoice = new Map();
+function drawChordPop(pop) {
+  const name = pop.dataset.chord, shapes = chordShapes(name);
+  const i = (shapeChoice.get(name) ?? 0) % shapes.length, shape = shapes[i];
+  pop.innerHTML = `<b>${esc(name)}</b>${chordSvg(shape.frets)}` +
+    (shape.bass ? `<small>bass ${esc(shape.bass)}</small>` : "") +
+    (shapes.length > 1 ? `<div class="nav"><button data-step="-1" aria-label="Previous shape">‹</button>` +
+      `<span>${i + 1} of ${shapes.length}</span><button data-step="1" aria-label="Next shape">›</button></div>` : "");
+}
 document.addEventListener("click", e => {
+  const step = e.target.closest(".chordpop .nav button");
+  if (step) {                                                    // ‹ › : the previous / next shape
+    const pop = step.closest(".chordpop"), n = chordShapes(pop.dataset.chord).length;
+    shapeChoice.set(pop.dataset.chord, ((shapeChoice.get(pop.dataset.chord) ?? 0) + +step.dataset.step + n) % n);
+    return drawChordPop(pop);
+  }
   const c = e.target.closest(".seg .c, .chordrow b");   // above the words, or in a chord-only row
   const open = document.querySelector(".chordpop");
   const name = c?.textContent.trim();
   if (!name || open?.dataset.chord === name && open.dataset.for === String(c.getBoundingClientRect().top + scrollY)) return closeChord();
   closeChord();
-  const shape = chordShape(name);
-  if (!shape) return;
+  if (!chordShapes(name).length) return;
   const pop = Object.assign(document.createElement("div"), { className: "chordpop" });
   pop.setAttribute("role", "dialog");
   pop.setAttribute("aria-label", `How to play ${name}`);
   pop.dataset.chord = name;
-  pop.innerHTML = `<b>${esc(name)}</b>${chordSvg(shape.frets)}` +
-    (shape.bass ? `<small>bass ${esc(shape.bass)}</small>` : "");
+  drawChordPop(pop);
   document.body.append(pop);
   const r = c.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
   pop.dataset.for = String(r.top + scrollY);
   const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
-  const below = r.bottom + 6 + h < innerHeight - 90;               // keep clear of the toolbar at the bottom
+  const bar = document.querySelector(".toolbar")?.getBoundingClientRect().top ?? innerHeight;
+  // below the chord, clear of the toolbar; above it if it fits there; otherwise below, over the toolbar
+  const below = r.bottom + 6 + h < bar - 6 || r.top - h - 6 < 8;
   pop.style.left = `${left + scrollX}px`;
   pop.style.top = `${(below ? r.bottom + 6 : r.top - h - 6) + scrollY}px`;
 });

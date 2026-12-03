@@ -297,6 +297,20 @@ test.describe("chord diagrams", () => {
     await expect(pop).toHaveCount(0);
   });
 
+  test("‹ › shows other ways to play the chord", async ({ page }) => {
+    await page.goto(`${SITE}#/song/let-it-be.cho`);
+    await page.locator(".seg .c", { hasText: /^C$/ }).first().click();
+    const pop = page.locator(".chordpop");
+    await expect(pop.locator(".nav span")).toHaveText(/^1 of ([3-9])$/);    // at least 3 shapes
+    const first = await pop.locator("svg").innerHTML();
+    await pop.getByRole("button", { name: "Next shape" }).click();
+    await expect(pop.locator(".nav span")).toHaveText(/^2 of /);              // still open, on the next one
+    expect(await pop.locator("svg").innerHTML()).not.toBe(first);
+    await pop.getByRole("button", { name: "Previous shape" }).click();
+    await pop.getByRole("button", { name: "Previous shape" }).click();        // wraps round to the last
+    await expect(pop.locator(".nav span")).toHaveText(/^(\d) of \1$/);
+  });
+
   test("chords in a chord-only row (intro, solo, x2) open their diagram too", async ({ page }) => {
     const song = songs.find(s => /^\s*\[[A-G][^\]]*\](\s*\[[A-G][^\]]*\])+\s*(x\d+)?\s*$/m.test(readFileSync(join(ROOT, "songs", s.file), "utf8")));
     await page.goto(`${SITE}#/song/${song.file}`);
@@ -319,7 +333,7 @@ test.describe("chord diagrams", () => {
     await expect(page.locator(".chordpop .fr")).toHaveText(/\dfr/);          // a barre chord up the neck
   });
 
-  test("every chord has a real diagram that plays exactly its notes", async ({ page }) => {
+  test("every chord has at least 3 real shapes, each playing exactly its notes", async ({ page }) => {
     const chords = [...new Set(readdirSync(join(ROOT, "songs")).filter(f => f.endsWith(".cho"))
       .flatMap(f => [...readFileSync(join(ROOT, "songs", f), "utf8").matchAll(/\[([A-G][^\]]*)\]/g)].map(m => m[1])))];
     await page.goto(SITE);
@@ -348,8 +362,8 @@ test.describe("chord diagrams", () => {
       }
       // every chord in the songbook, and some unusual ones: a real shape with exactly the chord's notes
       const unusual = ["Gadd#11", "Am(maj7)", "C13", "E7#9", "Bb6/9", "Am7b5", "C7b9", "Fm6", "Eaug", "Abdim", "Ab/Bb", "E7/G#"];
-      for (const c of [...chords, ...unusual]) {
-        const shape = chordShape(c), p = parseChord(c), tones = chordTones(p.suffix);
+      for (const c of [...chords, ...unusual]) for (const shape of [chordShape(c), ...chordShapes(c)]) {
+        const p = parseChord(c), tones = chordTones(p.suffix);
         if (!shape) { problems.push(`${c}: no diagram`); continue; }
         const notes = shape.frets.map((f, i) => f == null ? null : (TUNING[i] + f) % 12);
         const sounded = new Set(notes.filter(n => n != null));
@@ -359,6 +373,7 @@ test.describe("chord diagrams", () => {
         if (tones.needed.some(i => !sounded.has((p.root + i) % 12))) problems.push(`${c} ${JSON.stringify(shape.frets)}: a missing note`);
         if (!shape.bass && notes.find(n => n != null) !== (p.bass ?? p.root)) problems.push(`${c}: the wrong bass`);
       }
+      for (const c of chords) if (chordShapes(c).length < 3) problems.push(`${c}: fewer than 3 shapes`);
       return problems.filter(Boolean);
     }, chords);
     expect(problems).toEqual([]);

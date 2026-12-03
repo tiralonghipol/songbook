@@ -155,6 +155,8 @@ is updated whenever the pull request changes (e.g. after `/lyrics`). Any branch 
   It follows the key and capo you've set. Tap anywhere else to close it. Common chords use their usual open shapes,
   then barre shapes; any other chord (Am7b5, C7b9, Gadd#11, slash chords…) gets a playable shape found on the
   fretboard with exactly that chord's notes and bass, never a simplified one.
+  ‹ › under the diagram shows other ways to play it (at least 3 per chord, up the neck); the one you last looked at
+  is shown again while the app is open.
 - **Sharing:** the share button on a song opens the phone's share sheet (WhatsApp, Messages…) with a link that opens
   that song. On a computer it copies the link instead.
 - **Changes:** ✎ on a song opens a **✏️ Change a song** issue with the song filled in. Describe the change (a chord,
