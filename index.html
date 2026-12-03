@@ -38,15 +38,15 @@
   .icon-btn.on { border-color: var(--accent); color: var(--accent); }
   .seg .c:not(:empty), .chordrow b { cursor: pointer; }
   .chordpop { position: absolute; z-index: 15; background: var(--surface); border: 1px solid var(--accent);
-    border-radius: 12px; padding: 8px 10px 6px; box-shadow: 0 6px 20px rgba(0,0,0,.35); text-align: center;
+    border-radius: 12px; padding: 6px 6px 2px; box-shadow: 0 6px 20px rgba(0,0,0,.35); text-align: center;
     pointer-events: none; }                    /* taps go through: to a chord under it, or anywhere to close */
   .chordpop b { display: block; color: var(--chord); font-size: 17px; }
   .chordpop small { display: block; color: var(--muted); font-size: 12px; }
-  .chordpop svg { display: block; margin: 2px auto 0; }
+  .chordpop svg { display: block; margin: 0 auto; }
   .chordpop .nav { display: flex; align-items: center; justify-content: space-between; gap: 4px;
     pointer-events: auto; font-size: 13px; color: var(--muted); }    /* only ‹ › take taps */
   .chordpop .nav button { background: none; border: 0; color: var(--text); font-size: 22px; line-height: 1;
-    width: 36px; height: 32px; cursor: pointer; border-radius: 8px; }
+    width: 36px; height: 28px; cursor: pointer; border-radius: 8px; }
   .chordpop .nav button:active { background: var(--line); }
   .chordpop .str, .chordpop .fret { stroke: var(--muted); stroke-width: 1; }
   .chordpop .nut { stroke: var(--text); stroke-width: 4; }
@@ -468,7 +468,9 @@ function chordSvg(frets) {
   // from the nut if it fits and isn't a moved-up shape; otherwise from the lowest fret used, labelled "3fr"
   const base = top <= 4 || (frets.includes(0) && top <= 5) ? 1 : low;
   const X = i => 22 + i * 16, Y = j => 26 + j * 18;                 // string i, fret line j
-  let s = `<svg viewBox="0 0 118 130" width="118" height="130" aria-hidden="true">`;
+  // cropped to the drawing (room above for ○ / ×), with room on the left for "12fr" only when there is one
+  const left = base > 1 ? -10 : 8, width = 116 - left;
+  let s = `<svg viewBox="${left} 9 ${width} 110" width="${width}" height="110" aria-hidden="true">`;
   for (let i = 0; i < 6; i++) s += `<line x1="${X(i)}" y1="${Y(0)}" x2="${X(i)}" y2="${Y(5)}" class="str"/>`;
   for (let j = 0; j <= 5; j++) s += `<line x1="${X(0)}" y1="${Y(j)}" x2="${X(5)}" y2="${Y(j)}" class="${j === 0 && base === 1 ? "nut" : "fret"}"/>`;
   if (base > 1) s += `<text x="${X(0) - 6}" y="${Y(0) + 13}" class="fr" text-anchor="end">${base}fr</text>`;
