@@ -151,6 +151,9 @@ is updated whenever the pull request changes (e.g. after `/lyrics`). Any branch 
 - **Artists view:** the **Songs / Artists** switch above the list groups songs by artist. Tap an artist to expand their
   songs right there, and tap again to close. Artists sort by name, number of songs, language or most recently added.
   While searching or filtering, every matching artist opens. The view and which artists are open are remembered.
+- **Chords in a song:** a collapsible **Chords (N)** section at the top of each song shows every chord in it, in order,
+  as small diagrams (in the key and capo you've set). Tap one for the full diagram with ‹ ›. Open or closed is
+  remembered.
 - **Chord diagrams:** tap a chord to see how to play it (fretboard diagram; barre chords show the fret, e.g. "5fr").
   It follows the key and capo you've set. Tap anywhere else to close it. Common chords use their usual open shapes,
   then barre shapes; any other chord (Am7b5, C7b9, Gadd#11, slash chords…) gets a playable shape found on the
