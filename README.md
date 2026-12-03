@@ -152,8 +152,11 @@ is updated whenever the pull request changes (e.g. after `/lyrics`). Any branch 
   songs right there, and tap again to close. Artists sort by name, number of songs, language or most recently added.
   While searching or filtering, every matching artist opens. The view and which artists are open are remembered.
 - **Chord diagrams:** tap a chord to see how to play it (fretboard diagram; barre chords show the fret, e.g. "5fr").
-  It follows the key and capo you've set. Tap anywhere else to close it. Common chords use their usual open shapes;
-  anything else gets a barre shape. A slash chord without its own shape shows the main chord plus "bass X".
+  It follows the key and capo you've set. Tap anywhere else to close it. Common chords use their usual open shapes,
+  then barre shapes; any other chord (Am7b5, C7b9, Gadd#11, slash chords…) gets a playable shape found on the
+  fretboard with exactly that chord's notes and bass, never a simplified one.
+  ‹ › under the diagram shows other ways to play it (at least 3 per chord, up the neck); the one you last looked at
+  is shown again while the app is open.
 - **Sharing:** the share button on a song opens the phone's share sheet (WhatsApp, Messages…) with a link that opens
   that song. On a computer it copies the link instead.
 - **Changes:** ✎ on a song opens a **✏️ Change a song** issue with the song filled in. Describe the change (a chord,
