@@ -319,13 +319,12 @@ test.describe("chord diagrams", () => {
     await expect(page.locator(".chordpop .fr")).toHaveText(/\dfr/);          // a barre chord up the neck
   });
 
-  test("every chord in the songbook has a diagram that plays the right notes", async ({ page }) => {
+  test("every chord has a real diagram that plays exactly its notes", async ({ page }) => {
     const chords = [...new Set(readdirSync(join(ROOT, "songs")).filter(f => f.endsWith(".cho"))
       .flatMap(f => [...readFileSync(join(ROOT, "songs", f), "utf8").matchAll(/\[([A-G][^\]]*)\]/g)].map(m => m[1])))];
     await page.goto(SITE);
     const problems = await page.evaluate(chords => {
       // the notes a shape sounds (standard tuning) vs the notes of the chord it's named after
-      const TUNING = [4, 9, 2, 7, 11, 4];
       const IV = { "": [0,4,7], m: [0,3,7], "7": [0,4,7,10], m7: [0,3,7,10], maj7: [0,4,7,11], sus4: [0,5,7],
         sus2: [0,2,7], "5": [0,7], "6": [0,4,7,9], m6: [0,3,7,9], add9: [0,4,7,2], "9": [0,4,7,10,2],
         m9: [0,3,7,10,2], dim: [0,3,6], dim7: [0,3,6,9], aug: [0,4,8] };
@@ -347,7 +346,19 @@ test.describe("chord diagrams", () => {
         const f = barreShape(r, q);
         problems.push(f ? check(SHARP[r] + q, f, q, null) : `${SHARP[r] + q}: no shape`);
       }
-      for (const c of chords) if (!chordShape(c)) problems.push(`${c}: no diagram`);
+      // every chord in the songbook, and some unusual ones: a real shape with exactly the chord's notes
+      const unusual = ["Gadd#11", "Am(maj7)", "C13", "E7#9", "Bb6/9", "Am7b5", "C7b9", "Fm6", "Eaug", "Abdim", "Ab/Bb", "E7/G#"];
+      for (const c of [...chords, ...unusual]) {
+        const shape = chordShape(c), p = parseChord(c), tones = chordTones(p.suffix);
+        if (!shape) { problems.push(`${c}: no diagram`); continue; }
+        const notes = shape.frets.map((f, i) => f == null ? null : (TUNING[i] + f) % 12);
+        const sounded = new Set(notes.filter(n => n != null));
+        const allowed = new Set([...tones.needed, ...tones.optional].map(i => (p.root + i) % 12));
+        if (p.bass != null) allowed.add(p.bass);
+        if ([...sounded].some(n => !allowed.has(n))) problems.push(`${c} ${JSON.stringify(shape.frets)}: a wrong note`);
+        if (tones.needed.some(i => !sounded.has((p.root + i) % 12))) problems.push(`${c} ${JSON.stringify(shape.frets)}: a missing note`);
+        if (!shape.bass && notes.find(n => n != null) !== (p.bass ?? p.root)) problems.push(`${c}: the wrong bass`);
+      }
       return problems.filter(Boolean);
     }, chords);
     expect(problems).toEqual([]);
