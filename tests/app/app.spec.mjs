@@ -297,6 +297,28 @@ test.describe("chord diagrams", () => {
     await expect(pop).toHaveCount(0);
   });
 
+  test("the song's chords, collapsible at the top", async ({ page }) => {
+    await page.goto(`${SITE}#/song/let-it-be.cho`);
+    const list = page.locator(".chordlist");
+    const inSong = [...new Set(await page.locator(".sheet .seg .c, .sheet .chordrow b").allInnerTexts())]
+      .map(t => t.trim()).filter(t => t && !/^N\.?C/.test(t));
+    await expect(list.locator("summary")).toHaveText(`Chords (${inSong.length})`);
+    await expect(list).not.toHaveAttribute("open", "");                      // closed at first
+    await list.locator("summary").click();
+    expect(await list.locator("button").evaluateAll(bs => bs.map(b => b.dataset.chord))).toEqual(inSong);  // each once, in order
+    await expect(list.locator("button svg")).toHaveCount(inSong.length);
+    await page.reload();
+    await expect(page.locator(".chordlist")).toHaveAttribute("open", "");     // open stays open
+    await page.locator(".grp", { hasText: "key" }).getByRole("button", { name: "+" }).click();
+    await expect(page.locator(".chordlist button").first()).not.toHaveAttribute("data-chord", inSong[0]);   // follows the key
+    await page.locator(".chordlist button").first().click();                  // tap: the full diagram with ‹ ›
+    const name = await page.locator(".chordlist button").first().getAttribute("data-chord");
+    await expect(page.locator(".chordpop")).toHaveAttribute("data-chord", name);
+    const mini = await page.locator(".chordlist button").first().locator("svg").innerHTML();
+    await page.getByRole("button", { name: "Next shape" }).click();
+    expect(await page.locator(".chordlist button").first().locator("svg").innerHTML()).not.toBe(mini);  // list follows ‹ ›
+  });
+
   test("‹ › shows other ways to play the chord", async ({ page }) => {
     await page.goto(`${SITE}#/song/let-it-be.cho`);
     await page.locator(".seg .c", { hasText: /^C$/ }).first().click();

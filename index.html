@@ -119,7 +119,19 @@
   .section { margin: 0 0 1em; }
   /* lyrics only: no chords, chord-only lines/sections, tabs, or key/capo controls */
   .lyrics-only .sheet .c, .lyrics-only .chordrow, .lyrics-only .tab, .lyrics-only .nolyrics,
-  .lyrics-only .toolbar .grp.chords { display: none; }
+  .lyrics-only .toolbar .grp.chords, .lyrics-only .chordlist { display: none; }
+  .chordlist { margin: -6px 0 14px; }
+  .chordlist summary { color: var(--muted); font-size: 13px; letter-spacing: .06em; text-transform: uppercase;
+    cursor: pointer; padding: 4px 0; width: max-content; }
+  .chordlist > div { display: flex; flex-wrap: wrap; gap: 2px 6px; padding-top: 4px; }
+  .chordlist button { background: none; border: 0; padding: 2px; cursor: pointer; color: inherit; text-align: center; }
+  .chordlist button b { display: block; color: var(--chord); font-size: 13px; line-height: 1.2; }
+  .chordlist svg { width: 62px; height: auto; display: block; }
+  .chordlist .str, .chordlist .fret { stroke: var(--muted); stroke-width: 1.4; }
+  .chordlist .nut { stroke: var(--text); stroke-width: 5; }
+  .chordlist .dot { fill: var(--chord); }
+  .chordlist .open { fill: none; stroke: var(--text); stroke-width: 2; }
+  .chordlist .mark, .chordlist .fr { fill: var(--muted); font-size: 15px; font-family: inherit; }
   .lyrics-only .ln.has-chords { margin-top: 0; }
   .lyrics-only .seg.chord-only { display: none; }   /* spots that only held a chord */
   .ref { display: flex; align-items: baseline; gap: .6em; width: 100%; margin: 0 0 1em; padding: 6px 10px;
@@ -805,7 +817,9 @@ function viewSong(file, given) {
         capo && `Capo ${capo}${shapeKey ? ` (play <b>${esc(shapeKey)}</b> shapes)` : ""}`,
         song.preview && `<span class="badge">preview of ${esc(song.preview)} — not in the songbook yet</span>`,
       ].filter(Boolean).join(" · ")}</div>
+      <details class="chordlist"${store.get("chordsOpen", false) ? " open" : ""}><summary>Chords</summary><div></div></details>
       <div class="sheet">${renderSheet(song.text, shift, song.meta.key)}</div>`;
+    drawChordList();
     document.getElementById("tv").innerHTML = `<b>${transpose > 0 ? "+" : ""}${transpose}</b>key`;
     document.getElementById("cv").innerHTML = `<b>${capo}</b>capo`;
     $app.querySelectorAll(".section").forEach(sec => sec.classList.toggle("nolyrics",
@@ -928,6 +942,19 @@ function route() {
 // Tap a chord: its diagram opens just under it (above, near the bottom of the screen). Tap anywhere else,
 // another chord, or change page to close it.
 function closeChord() { document.querySelector(".chordpop")?.remove(); }
+// The song's chords (as shown, so after transposing), in order of first appearance, as small diagrams at the
+// top of the song. Collapsible; open or closed is remembered. Tapping one opens its full diagram with ‹ ›.
+function drawChordList() {
+  const list = document.querySelector(".chordlist");
+  if (!list) return;
+  const names = [...new Set([...document.querySelectorAll(".sheet .seg .c, .sheet .chordrow b")]
+    .map(c => c.textContent.trim()).filter(n => chordShapes(n).length))];
+  list.hidden = !names.length;
+  list.querySelector("summary").textContent = `Chords (${names.length})`;
+  list.querySelector("div").innerHTML = names.map(n => `<button data-chord="${esc(n)}" aria-label="${esc(n)}"><b>${esc(n)}</b>${
+    chordSvg(chordShapes(n)[(shapeChoice.get(n) ?? 0) % chordShapes(n).length].frets)}</button>`).join("");
+  list.ontoggle = () => store.set("chordsOpen", list.open);
+}
 // Which of a chord's shapes was last looked at (‹ ›), kept while the app is open
 const shapeChoice = new Map();
 function drawChordPop(pop) {
@@ -943,11 +970,13 @@ document.addEventListener("click", e => {
   if (step) {                                                    // ‹ › : the previous / next shape
     const pop = step.closest(".chordpop"), n = chordShapes(pop.dataset.chord).length;
     shapeChoice.set(pop.dataset.chord, ((shapeChoice.get(pop.dataset.chord) ?? 0) + +step.dataset.step + n) % n);
+    const mini = document.querySelector(`.chordlist button[data-chord="${CSS.escape(pop.dataset.chord)}"] svg`);
+    if (mini) mini.outerHTML = chordSvg(chordShapes(pop.dataset.chord)[shapeChoice.get(pop.dataset.chord)].frets);
     return drawChordPop(pop);
   }
-  const c = e.target.closest(".seg .c, .chordrow b");   // above the words, or in a chord-only row
+  const c = e.target.closest(".seg .c, .chordrow b, .chordlist button");   // above the words, a chord-only row, the list
   const open = document.querySelector(".chordpop");
-  const name = c?.textContent.trim();
+  const name = c?.dataset.chord || c?.textContent.trim();
   if (!name || open?.dataset.chord === name && open.dataset.for === String(c.getBoundingClientRect().top + scrollY)) return closeChord();
   closeChord();
   if (!chordShapes(name).length) return;
